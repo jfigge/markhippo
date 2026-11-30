@@ -53,6 +53,14 @@
   <p>The colours and the preview both show exactly what the parser understood. A <code>#</code> turns heading-coloured the moment it makes a heading, and if you leave a <code>```</code> code fence unclosed, everything below it turns into code, in the editor as well as the preview. That makes a missing fence easy to spot.</p>
   <p>Code in a fenced block is coloured for its language, named after the opening fence (<code>```python</code>). MarkHippo knows JavaScript, TypeScript, JSON, YAML, Python, HTML and XML, CSS, shell, SQL, C, C++, C#, Java, Kotlin, Go, Rust, Swift, INI and TOML, Dockerfiles and diffs, and the usual short names for them (<code>js</code>, <code>py</code>, <code>yml</code>, <code>sh</code>…).</p>
   <p>Drag the bar between the panes to resize them. You can also focus the bar and use the arrow keys. On a narrow screen the preview sits below the source.</p>
+  <p id="layouts">Three buttons in the status bar switch the layout:</p>
+  <ul>
+    <li><strong>Edit</strong> shows the editor and the preview side by side, as above.</li>
+    <li><strong>Text</strong> shows the editor alone, the whole width of the window: more room while you write.</li>
+    <li><strong>View</strong> shows the preview alone, the whole width: the document as it reads.</li>
+  </ul>
+  <p>Switching keeps your place: what was at the top of the pane you were reading is at the top of the one you switch to. MarkHippo remembers the layout you chose and opens in it next time. The keys are <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> on a Mac); in ViewHippo they are also in the <strong>View</strong> menu, as <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd>.</p>
+  <p>In ViewHippo, a file you are not allowed to change opens in View, and the status bar says <strong>Read-only</strong>. You can still switch to Edit or Text to read and copy its markdown, but not change it; Save As makes a copy you can edit.</p>
   <p>The status bar shows how long the last parse took and whether the whole document or only part of it was parsed. It also shows the document's size and the cursor's line and column.</p>
   <p>The mode button in the header switches between System (follow the operating system), Light and Dark.</p>
 
@@ -71,7 +79,7 @@
   <h2 id="navigate">Finding your way around</h2>
   <p>Three switches at the right of the status bar, at the bottom of the window:</p>
   <ul>
-    <li><strong>Sync scroll</strong> (on to begin with) keeps the editor and the preview at the same place: scroll either one and the other follows, heading for heading.</li>
+    <li><strong>Sync scroll</strong> (on to begin with) keeps the editor and the preview at the same place: scroll either one and the other follows, heading for heading. It needs both panes, so it is greyed out in the Text and View layouts.</li>
     <li><strong>Outline</strong> shows the document's headings in a panel on the left. Choose one to jump there in both panes. The section you're looking at is highlighted.</li>
     <li><strong>Minimap</strong> shows the whole document in miniature beside the editor, in the editor's colours, with the part in view marked. Click or drag on it to go somewhere.</li>
   </ul>
@@ -119,7 +127,7 @@
     <li><strong>Pictures beside the document.</strong> Once a document is saved, pasted or dropped pictures go in an <code>assets</code> folder beside it (see <a href="#images">Images</a>). Pictures a document already links to by a path, such as <code>images/diagram.png</code>, show in the preview too.</li>
     <li><strong>Exports where you choose.</strong> Each export is saved through the usual Save dialog. <strong>Export → PDF</strong> makes a PDF directly, without the print dialog. Pictures beside the document go inside the HTML page, the RTF and the PDF.</li>
     <li><strong>Your own plugins.</strong> See <a href="#your-plugins">Your own plugins</a>.</li>
-    <li><strong>A menu bar</strong> with the commands, the views (Outline, Minimap, Sync scroll) and the user guide, which opens in a window of its own.</li>
+    <li><strong>A menu bar</strong> with the commands, the layouts (Edit, Text Only, Preview Only, on <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>), the views (Outline, Minimap, Sync scroll) and the user guide, which opens in a window of its own.</li>
   </ul>
   <p>The desktop app makes no network requests except for pictures a document shows from the web. Links open in your browser.</p>
 
@@ -132,6 +140,7 @@
       <tr><td><kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Enter</kbd> or <kbd>Tab</kbd>, <kbd>Esc</kbd></td><td>In the suggestion list: choose, insert, close</td></tr>
       <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Indent or outdent the current line, or every selected line, by two spaces</td></tr>
       <tr><td><kbd>Esc</kbd>, then <kbd>Tab</kbd></td><td>Move focus out of the editor</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd> on a Mac)</td><td>Layout: Edit, Text or View (see <a href="#layouts">layouts</a>)</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>O</kbd></td><td>Open a file</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd></td><td>Save (download) the markdown</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd></td><td>Print the document, or save it as a PDF</td></tr>

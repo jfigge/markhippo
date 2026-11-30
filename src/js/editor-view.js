@@ -180,6 +180,18 @@ export class EditorView {
     this.el.focus();
   }
 
+  // A read-only document (ViewHippo opened a file that cannot be written):
+  // it can be read, selected and copied, but not changed — by typing, or by
+  // anything else here (a ticked task, a pasted picture).
+  setReadOnly(on) {
+    this.el.readOnly = on;
+    if (on) this.autocomplete?.close();
+  }
+
+  get readOnly() {
+    return this.el.readOnly;
+  }
+
   // 1-based line and column of the cursor.
   cursor() {
     const before = this.el.value.slice(0, this.el.selectionStart);
@@ -264,6 +276,7 @@ export class EditorView {
   // Replace a range as if typed, so the browser's undo still works where it
   // can (execCommand), falling back to setRangeText.
   replaceRange(from, to, text) {
+    if (this.el.readOnly) return;
     this.el.focus();
     this.el.setSelectionRange(from, to);
     const done = typeof document.execCommand === "function" && document.execCommand("insertText", false, text);
