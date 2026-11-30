@@ -36,20 +36,27 @@
  * Every method returns plain data, which the host gets a copy of.
  */
 
+import { VIEW_MODES, isViewMode } from "./view-mode.js";
+
 export const FORMATS = { reads: ["markdown"], writes: ["markdown"] };
 export const MODES = ["system", "light", "dark"];
+export { VIEW_MODES };
 
 /**
- * The API over an app with load(text, name), a `text` getter,
- * setTheme(mode) and showAbout().
+ * The API over an app with load(text, name, { readOnly }), a `text` getter,
+ * setTheme(mode), showAbout(), and the layout: a `viewMode` getter,
+ * setViewMode(mode) and setReadOnly(on).
  */
 export function createHippoViewer(app) {
   return {
     formats: { reads: [...FORMATS.reads], writes: [...FORMATS.writes] },
 
-    /** Replace the document. Resolves once it is shown. */
-    async load(text, { name = null } = {}) {
-      await app.load(String(text), name || "untitled.md");
+    /**
+     * Replace the document. Resolves once it is shown. `readOnly`: the file
+     * cannot be written — it opens in View, and cannot be edited.
+     */
+    async load(text, { name = null, readOnly = false } = {}) {
+      await app.load(String(text), name || "untitled.md", { readOnly: Boolean(readOnly) });
     },
 
     getText() {
@@ -77,6 +84,25 @@ export function createHippoViewer(app) {
     showAbout() {
       app.showAbout();
     },
+
+    /**
+     * The layout (view-mode.js): "edit" (editor and preview), "text" (the
+     * editor alone) or "view" (the preview alone) — ViewHippo's View menu.
+     * The page tells the host when it changes, through viewModeChanged.
+     */
+    getViewMode() {
+      return app.viewMode;
+    },
+
+    setViewMode(mode) {
+      if (!isViewMode(mode)) throw new Error(`Unknown view "${mode}": use ${VIEW_MODES.join(", ")}.`);
+      app.setViewMode(mode);
+    },
+
+    /** The file became writable, or stopped being: editing follows. */
+    setReadOnly(on) {
+      app.setReadOnly(Boolean(on));
+    },
   };
 }
 
@@ -85,7 +111,9 @@ export function createHippoViewer(app) {
  * host-preload.js): what the app does for the page that a browser tab cannot.
  * MarkHippo takes the parts its own desktop app's bridge (desktop.js) also
  * gives: it says when the text changes, and the app saves exports where the
- * user chooses, prints, makes PDFs and loads the user's own plugins. Null in
+ * user chooses, prints, makes PDFs and loads the user's own plugins; and,
+ * when it has it, viewModeChanged(mode) keeps its View menu in step with the
+ * page's layout buttons. Null in
  * a browser tab, in MarkHippo's own desktop app, and in a ViewHippo without
  * the bridge.
  */

@@ -231,9 +231,15 @@
 
 <footer class="mh-status" id="mh-status">
   <span class="mh-status-parse" id="mh-status-parse" role="status">Ready</span>
+  <span class="mh-status-readonly" id="mh-status-readonly" title="This file cannot be written: it can be read and copied, not changed" hidden>Read-only</span>
   <span class="mh-status-doc" id="mh-status-doc"></span>
   <span class="mh-status-note" id="mh-status-note" role="status"></span>
   <span class="mh-status-cursor" id="mh-status-cursor">Ln 1, Col 1</span>
+  <div class="mh-view mh-modes" role="group" aria-label="Layout">
+    <button type="button" class="mh-toggle" id="mh-mode-edit" aria-pressed="true" title="The editor and the preview, side by side (Ctrl+Alt+1)">Edit</button>
+    <button type="button" class="mh-toggle" id="mh-mode-text" aria-pressed="false" title="The editor alone, the whole width (Ctrl+Alt+2)">Text</button>
+    <button type="button" class="mh-toggle" id="mh-mode-view" aria-pressed="false" title="The preview alone, the whole width (Ctrl+Alt+3)">View</button>
+  </div>
   <div class="mh-view" role="toolbar" aria-label="View">
     <button type="button" class="mh-toggle mh-toggle--outline" id="mh-view-outline" aria-pressed="false" title="The headings, to jump between">Outline</button>
     <button type="button" class="mh-toggle" id="mh-view-minimap" aria-pressed="false" title="The whole document in miniature, beside the editor">Minimap</button>

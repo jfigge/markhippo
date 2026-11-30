@@ -30,11 +30,19 @@ function fakeApp(text = "") {
   return {
     text,
     mode: "system",
+    viewMode: "edit",
+    readOnly: false,
     loads: [],
     abouts: 0,
-    load(t, name) {
-      this.loads.push({ text: t, name });
+    load(t, name, options) {
+      this.loads.push({ text: t, name, ...options });
       this.text = t;
+    },
+    setViewMode(mode) {
+      this.viewMode = mode;
+    },
+    setReadOnly(on) {
+      this.readOnly = on;
     },
     setTheme(mode) {
       this.mode = mode;
@@ -63,7 +71,7 @@ describe("load / getText", () => {
     const viewer = createHippoViewer(app);
     const text = "# Notes\n\n- [ ] a task\n";
     await viewer.load(text, { name: "notes.md" });
-    assert.deepEqual(app.loads, [{ text, name: "notes.md" }]);
+    assert.deepEqual(app.loads, [{ text, name: "notes.md", readOnly: false }]);
     assert.equal(viewer.getText(), text);
   });
 
@@ -107,6 +115,40 @@ describe("setTheme / showAbout", () => {
     const app = fakeApp();
     assert.equal(createHippoViewer(app).showAbout(), undefined);
     assert.equal(app.abouts, 1);
+  });
+});
+
+describe("read-only and the layout", () => {
+  test("load passes readOnly on, as a boolean", async () => {
+    const app = fakeApp();
+    const viewer = createHippoViewer(app);
+    await viewer.load("x", { name: "locked.md", readOnly: 1 });
+    await viewer.load("y", { name: "open.md" });
+    assert.deepEqual(
+      app.loads.map((l) => l.readOnly),
+      [true, false],
+    );
+  });
+
+  test("getViewMode / setViewMode: edit, text and view, and nothing else", () => {
+    const app = fakeApp();
+    const viewer = createHippoViewer(app);
+    assert.equal(viewer.getViewMode(), "edit");
+    for (const mode of ["text", "view", "edit"]) {
+      viewer.setViewMode(mode);
+      assert.equal(viewer.getViewMode(), mode);
+    }
+    assert.throws(() => viewer.setViewMode("preview"), /Unknown view/);
+    assert.equal(app.viewMode, "edit");
+  });
+
+  test("setReadOnly reaches the app as a boolean, and returns nothing to clone", () => {
+    const app = fakeApp();
+    const viewer = createHippoViewer(app);
+    assert.equal(viewer.setReadOnly("yes"), undefined);
+    assert.equal(app.readOnly, true);
+    viewer.setReadOnly(0);
+    assert.equal(app.readOnly, false);
   });
 });
 

@@ -459,11 +459,28 @@ body {
   background: var(--bg);
 }
 
+/* The layouts (js/view-mode.js): Text and View show one pane, the whole
+   width. The hidden ones take no grid track, so the one left fills it. */
+.mh-panes[data-mode="text"],
+.mh-panes[data-mode="view"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.mh-panes[data-mode="text"] > .mh-divider,
+.mh-panes[data-mode="text"] > .mh-pane--preview,
+.mh-panes[data-mode="view"] > .mh-divider,
+.mh-panes[data-mode="view"] > .mh-pane--source {
+  display: none;
+}
+
 /* Narrow screens: the panes stack, preview under the source. */
 @media (max-width: 700px) {
   .mh-panes {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 0 minmax(0, 1fr);
+    /* Two rows, not three: the divider is hidden, and a hidden item takes no
+       track — a 0 row for it would leave the preview in that row, 0 tall. */
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .mh-divider {
@@ -554,6 +571,32 @@ body {
 .mh-toggle[aria-pressed="true"] {
   color: var(--accent);
   font-weight: 600;
+}
+
+.mh-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mh-toggle:disabled:hover {
+  background: none;
+  color: var(--subtext);
+}
+
+/* Edit, Text, View: one of three, set apart from the switches after it. */
+.mh-modes {
+  margin-right: 0;
+  padding-right: 8px;
+  border-right: 1px solid var(--surface-0);
+}
+
+.mh-status-readonly {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.mh-status-readonly[hidden] {
+  display: none;
 }
 
 /* ── Outline ────────────────────────────────────────────────────────────── */

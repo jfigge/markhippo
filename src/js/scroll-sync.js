@@ -99,6 +99,38 @@ export class ScrollSync {
     this.expect.set(this.preview, this.preview.scrollTop);
   }
 
+  // Show source `line` at the top of either pane or both, without moving
+  // the caret: a change of layout (view-mode.js) keeps the reader's place.
+  // The preview goes to what was rendered from the line, or the block it is in.
+  showLine(line, { editor = true, preview = true } = {}) {
+    this.invalidate();
+    if (editor) {
+      const ed = this.editor.scroller;
+      ed.scrollTop = Math.max(0, this.editor.lineTop(line));
+      this.expect.set(ed, ed.scrollTop);
+    }
+    if (preview) {
+      let at = null;
+      for (const el of this.anchors()) {
+        if (this.lineOf(el) > line) break;
+        at = el;
+      }
+      this.preview.scrollTop = at ? Math.max(0, this.offsetIn(at) - 8) : 0;
+      this.expect.set(this.preview, this.preview.scrollTop);
+    }
+  }
+
+  // The source line of what is at the top of the preview.
+  previewLine() {
+    const top = this.preview.scrollTop + 8;
+    let line = 1;
+    for (const el of this.anchors()) {
+      if (this.offsetIn(el) > top) break;
+      line = this.lineOf(el);
+    }
+    return line;
+  }
+
   // The renderer's line marks.
   anchors() {
     return this.content.querySelectorAll(`[${this.lineAttribute}]`);

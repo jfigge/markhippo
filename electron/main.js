@@ -588,6 +588,10 @@ function buildMenu() {
     isMac ? { role: "close" } : { role: "quit" },
   ];
   const view = [
+    { label: "Edit (Editor and Preview)", accelerator: "CmdOrCtrl+1", click: command("mode:edit") },
+    { label: "Text Only", accelerator: "CmdOrCtrl+2", click: command("mode:text") },
+    { label: "Preview Only", accelerator: "CmdOrCtrl+3", click: command("mode:view") },
+    { type: "separator" },
     { label: "Outline", click: command("toggle:outline") },
     { label: "Minimap", click: command("toggle:minimap") },
     { label: "Sync Scroll", click: command("toggle:sync") },

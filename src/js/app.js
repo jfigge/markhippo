@@ -58,6 +58,7 @@ import { PreviewView } from "./preview-view.js";
 import { StatusBar } from "./status-bar.js";
 import { SAMPLE } from "./sample.js";
 import { host, installHippoViewer } from "./viewhippo.js";
+import { isViewMode, modeForKey, panesOf, resolveMode } from "./view-mode.js";
 
 const STORE = {
   document: "markhippo.document",
@@ -68,6 +69,7 @@ const STORE = {
 };
 
 const $ = (id) => document.getElementById(id);
+const panes = $("mh-panes");
 
 // Inside ViewHippo, the herd's desktop app (hippoherd's
 // features/viewhippo-app-build-brief.md). The app owns the document's file:
@@ -192,6 +194,10 @@ const preview = new PreviewView($("mh-preview"), document.querySelector(".mh-pan
 
 // A task ticked in the preview is ticked in the source: [ ] ↔ [x].
 function toggleTask(offset) {
+  if (editor.readOnly) {
+    status.note("This document is read-only", { warn: true });
+    return;
+  }
   // The preview is behind the editor (typing it has not caught up with):
   // its offsets are stale. Catch up instead; the next click ticks.
   if (editor.value !== renderedText) {
@@ -306,11 +312,12 @@ const sync = new ScrollSync({
 // The outline marks the section at the top of the editor — just below the
 // very top, where a jump puts the heading it jumped to.
 function showPlace() {
-  const line = editor.lineAt(editor.scroller.scrollTop + 40);
+  const line = panesOf(mode).editor ? editor.lineAt(editor.scroller.scrollTop + 40) : sync.previewLine();
   outlineView.setCurrent(sectionAt(headings, line));
 }
 
-const VIEW = { outline: false, minimap: false, sync: true };
+// `mode` is the layout (view-mode.js): Edit, Text or View.
+const VIEW = { outline: false, minimap: false, sync: true, mode: "edit" };
 function loadView() {
   try {
     return { ...VIEW, ...JSON.parse(storage.get(STORE.view) ?? "{}") };
@@ -320,12 +327,48 @@ function loadView() {
 }
 const view = loadView();
 const toggles = { outline: $("mh-view-outline"), minimap: $("mh-view-minimap"), sync: $("mh-view-sync") };
+const modeButtons = { edit: $("mh-mode-edit"), text: $("mh-mode-text"), view: $("mh-mode-view") };
+// The layout showing. Usually the one chosen (view.mode); a read-only
+// document opens in View without changing that choice.
+let mode = resolveMode(view.mode);
 
 function showView() {
+  panes.dataset.mode = mode;
   outlineView.show(view.outline);
   minimap.show(view.minimap);
-  sync.setEnabled(view.sync);
+  // Synced scroll needs both panes.
+  sync.setEnabled(view.sync && mode === "edit");
   for (const [name, button] of Object.entries(toggles)) button.setAttribute("aria-pressed", String(Boolean(view[name])));
+  for (const [name, button] of Object.entries(modeButtons)) button.setAttribute("aria-pressed", String(name === mode));
+  toggles.sync.disabled = mode !== "edit";
+}
+
+// Change the layout, keeping the reader's place: the line at the top of the
+// pane being read goes to the top of the panes now shown. `remember`: the
+// user chose it, so it is the layout documents open in from now on.
+function setMode(next, { remember = true } = {}) {
+  if (!isViewMode(next)) return;
+  if (remember) {
+    view.mode = next;
+    storage.set(STORE.view, JSON.stringify(view));
+  }
+  if (next === mode) return;
+  const line = panesOf(mode).editor ? editor.lineAt(editor.scroller.scrollTop) : sync.previewLine();
+  mode = next;
+  showView();
+  void panes.offsetWidth; // lay the new layout out, so it can be scrolled
+  sync.showLine(line, panesOf(mode));
+  minimap.invalidate();
+  showPlace();
+  host?.viewModeChanged?.(mode);
+}
+
+for (const [name, button] of Object.entries(modeButtons)) button.addEventListener("click", () => setMode(name));
+
+// A read-only document: shown, never changed (ViewHippo says which).
+function setReadOnly(on) {
+  editor.setReadOnly(on);
+  $("mh-status-readonly").hidden = !on;
 }
 
 for (const [name, button] of Object.entries(toggles)) {
@@ -457,6 +500,16 @@ document.addEventListener("click", (e) => {
   if (button && ACTIONS[button.dataset.action]) ACTIONS[button.dataset.action]();
 });
 
+// The layouts: Ctrl+Alt+1/2/3, ⌘⌥1/2/3 on a Mac. The desktop app's View
+// menu has them as ⌘1/2/3, and runs them itself.
+document.addEventListener("keydown", (e) => {
+  if (desktop) return;
+  const next = modeForKey(e);
+  if (!next) return;
+  e.preventDefault();
+  setMode(next);
+});
+
 document.addEventListener("keydown", (e) => {
   // The desktop app's menu has these shortcuts, and runs them itself; so does
   // ViewHippo's, for Save and Open (Print stays the page's).
@@ -531,6 +584,10 @@ editor.el.addEventListener("paste", (e) => {
 // the selection, then the preview at once. One image's alt text is left
 // selected, to type a description over.
 async function addImages(files, at) {
+  if (editor.readOnly) {
+    status.note("This document is read-only: pictures cannot be added to it", { warn: true });
+    return;
+  }
   let from = at ?? editor.el.selectionStart;
   let to = at ?? editor.el.selectionEnd;
   let placed = null;
@@ -681,7 +738,6 @@ new MenuButton($("mh-export"), $("mh-export-menu"), { onChoose: runExport });
 
 // ── Split pane ─────────────────────────────────────────────────────────────
 
-const panes = $("mh-panes");
 const divider = $("mh-divider");
 
 function setSplit(percent) {
@@ -875,6 +931,9 @@ const COMMANDS = {
   "toggle:outline": () => toggles.outline.click(),
   "toggle:minimap": () => toggles.minimap.click(),
   "toggle:sync": () => toggles.sync.click(),
+  "mode:edit": () => setMode("edit"),
+  "mode:text": () => setMode("text"),
+  "mode:view": () => setMode("view"),
   "show:plugins": () => $("mh-plugins-open").click(),
   "show:themes": () => $("mh-themes-open").click(),
 };
@@ -934,15 +993,26 @@ showDirty();
 // The API ViewHippo drives the page through. Harmless anywhere else: in a
 // browser tab, or MarkHippo's own desktop app, nothing calls it.
 installHippoViewer({
-  load(text, name) {
+  // A read-only file opens in View; any other in the layout last chosen.
+  load(text, name, { readOnly = false } = {}) {
+    setReadOnly(readOnly);
+    setMode(resolveMode(view.mode, { readOnly }), { remember: false });
     load(text, name);
-    editor.focus();
+    if (!readOnly) editor.focus();
   },
   get text() {
     return editor.value;
   },
   setTheme: (mode) => themes.setMode(mode),
   showAbout,
+  get viewMode() {
+    return mode;
+  },
+  setViewMode: (next) => setMode(next),
+  setReadOnly(on) {
+    setReadOnly(on);
+    if (on) setMode("view", { remember: false });
+  },
 });
 // Leaving, or hidden (and perhaps never shown again): keep what is there.
 const keep = () => {

@@ -87,6 +87,8 @@ Added one by one, each earning its place:
 
 Markdown on the **left**, live rendered preview on the **right**.
 
+Three layouts (1.0.0, `src/js/view-mode.js`): **Edit** (the split pane), **Text** (the editor alone, full width) and **View** (the preview alone, full width). The choice is remembered; a read-only document (ViewHippo's `load(text, { readOnly: true })`) opens in View and cannot be edited, without changing the remembered choice.
+
 ### 4.2 Edit-pane syntax highlighting
 
 - Driven by the same parser as the preview.
