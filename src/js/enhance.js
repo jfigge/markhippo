@@ -47,5 +47,5 @@ export function enhance(root, registry, context) {
 }
 
 function report(enhancer, err) {
-  console.warn(`MarkHippo: the ${enhancer.plugin} plugin could not finish the preview:`, err);
+  console.warn(`Mark Hippo: the ${enhancer.plugin} plugin could not finish the preview:`, err);
 }

@@ -100,7 +100,7 @@ export function parseThemeFile(text) {
     throw new Error("This file is not JSON, so it can't be a theme.");
   }
   if (!data || typeof data !== "object") throw new Error("This file is not a theme.");
-  const none = new Error("This file has no colours MarkHippo knows in it.");
+  const none = new Error("This file has no colours Mark Hippo knows in it.");
   if (data.light || data.dark) {
     if (validColours(data.light) + validColours(data.dark) === 0) throw none;
     return cleanPalette({ name: data.name, light: data.light ?? data.dark, dark: data.dark ?? data.light }, null);
