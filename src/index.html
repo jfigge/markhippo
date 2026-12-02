@@ -41,6 +41,10 @@
   <symbol id="mh-i-system" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></symbol>
   <symbol id="mh-i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="mh-i-moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="mh-i-close" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="mh-i-sync" viewBox="0 0 16 16"><path d="M13 6.5A5.2 5.2 0 0 0 3.6 5M3 9.5A5.2 5.2 0 0 0 12.4 11M3.4 2.2V5h2.8M12.6 13.8V11H9.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="mh-i-up" viewBox="0 0 16 16"><path d="M3.5 10.5L8 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="mh-i-down" viewBox="0 0 16 16"><path d="M3.5 5.5L8 10l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="mh-i-home" viewBox="0 0 16 16"><path d="M2 7.5L8 2.5l6 5M3.5 6.5v7h3.5v-4h2v4h3.5v-7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="mh-i-guide" viewBox="0 0 16 16"><path d="M2 3.5c2-1 4-1 6 .5 2-1.5 4-1.5 6-.5v9c-2-1-4-1-6 .5-2-1.5-4-1.5-6-.5zM8 4v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="mh-i-plugin" viewBox="0 0 16 16"><path d="M2.5 5h3V4a1.5 1.5 0 0 1 3 0v1h3v3h-1a1.5 1.5 0 0 0 0 3h1v3h-9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
@@ -79,6 +83,10 @@
         <button type="button" role="menuitem" data-value="copy">Copy as rich text<span class="mh-menu-hint">to paste</span></button>
       </div>
     </div>
+    <!-- In the desktop apps: look again at a change on disk that was ignored. -->
+    <button type="button" class="mh-btn" id="mh-sync" title="Nothing to sync: no change on disk has been ignored" hidden disabled>
+      <svg class="mh-icon" aria-hidden="true"><use href="#mh-i-sync"/></svg><span>Sync</span>
+    </button>
     <input type="file" id="mh-file-input" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
     <span class="mh-filename" id="mh-filename" title="The document's file name">untitled.md</span>
   </div>
@@ -189,6 +197,9 @@
   </div>
 </dialog>
 
+<!-- The open file changed on disk (js/disk-banner.js). -->
+<div class="mh-disk" id="mh-disk" role="alert" hidden></div>
+
 <main class="mh-main" id="mh-main">
   <!-- The headings, from the parser (js/outline-view.js). -->
   <nav class="mh-outline" id="mh-outline" aria-labelledby="mh-outline-title" hidden>
@@ -197,11 +208,24 @@
     <p class="mh-outline-empty" id="mh-outline-empty">No headings yet. Start a line with # to add one.</p>
   </nav>
   <div class="mh-panes" id="mh-panes">
+    <!-- Shown in the Diff layout only (js/diff-layout.js), across both panes. -->
+    <div class="mh-diff-bar" role="toolbar" aria-label="Diff">
+      <span class="mh-diff-title">Your document</span>
+      <span class="mh-diff-count" id="mh-diff-count" role="status"></span>
+      <button type="button" class="mh-btn" id="mh-diff-prev" aria-label="Previous difference (Alt+↑)" title="Previous difference (Alt+↑)" disabled><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-up"/></svg></button>
+      <button type="button" class="mh-btn" id="mh-diff-next" aria-label="Next difference (Alt+↓)" title="Next difference (Alt+↓)" disabled><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-down"/></svg></button>
+      <span class="mh-diff-title mh-diff-title--right" id="mh-diff-title">Compare with</span>
+      <button type="button" class="mh-btn" id="mh-diff-undo" title="Put back the text that was here before the version on disk" hidden>Put back</button>
+      <button type="button" class="mh-btn" id="mh-diff-load" title="Load a file to compare with — it is read locally, never uploaded">Load…</button>
+      <button type="button" class="mh-btn" id="mh-diff-clear" title="Clear the text to compare with">Clear</button>
+      <input type="file" id="mh-diff-file" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
+    </div>
     <section class="mh-pane mh-pane--source" aria-label="Markdown">
       <div class="mh-source-scroll" id="mh-source-scroll">
         <!-- The textarea edits; the <pre> under it shows the same text,
              coloured by the parser (js/source-highlight.js). -->
         <div class="mh-editor">
+          <pre class="mh-diff-marks" id="mh-diff-marks-left" aria-hidden="true"></pre>
           <pre class="mh-highlight" id="mh-highlight" aria-hidden="true"></pre>
           <textarea id="mh-source" class="mh-source" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown source" aria-describedby="mh-source-help" aria-autocomplete="list" aria-controls="mh-complete" placeholder="Write markdown here — type / for headings, lists, code and more — or open a file, or drop one on the page. Paste or drop images to add them."></textarea>
           <!-- A <select> cannot sit at the caret and filter as you type; this is
@@ -219,6 +243,15 @@
     <section class="mh-pane mh-pane--preview" aria-label="Preview">
       <article class="mh-preview" id="mh-preview" aria-live="off"></article>
     </section>
+    <section class="mh-pane mh-pane--source mh-pane--diff" aria-label="The text to compare with">
+      <div class="mh-source-scroll" id="mh-diff-scroll">
+        <div class="mh-editor">
+          <pre class="mh-diff-marks" id="mh-diff-marks-right" aria-hidden="true"></pre>
+          <pre class="mh-highlight" id="mh-diff-highlight" aria-hidden="true"></pre>
+          <textarea id="mh-diff-source" class="mh-source" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="The text to compare with" placeholder="Paste or type the text to compare with, or load a file."></textarea>
+        </div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -228,6 +261,28 @@
 
 <!-- What printing prints: the document alone, put here by js/exporter.js. -->
 <article class="mh-preview mh-print" id="mh-print"></article>
+
+<!-- Find and Replace (js/find-bar.js): the Edit menu's, or Ctrl/⌘+F. -->
+<div class="mh-find" id="mh-find" role="search" aria-label="Find and replace" hidden>
+  <div class="mh-find-row">
+    <button type="button" class="mh-find-btn mh-find-toggle" data-find="toggle" aria-expanded="false" aria-controls="mh-find-replace" aria-label="Replace" title="Show Replace"><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-down"/></svg></button>
+    <label class="mh-find-label" for="mh-find-query">Find</label>
+    <input type="text" class="mh-find-input" id="mh-find-query" data-find="query" placeholder="Search…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" class="mh-find-btn" data-find="previous" aria-label="Find previous (Shift+Enter)" title="Find previous (Shift+Enter)" disabled><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-up"/></svg></button>
+    <button type="button" class="mh-find-btn" data-find="next" aria-label="Find next (Enter)" title="Find next (Enter)" disabled><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-down"/></svg></button>
+    <button type="button" class="mh-find-btn" data-find="case" aria-pressed="false" aria-label="Match case" title="Match case">Cc</button>
+    <button type="button" class="mh-find-btn" data-find="regex" aria-pressed="false" aria-label="Regular expression" title="Regular expression">.*</button>
+    <button type="button" class="mh-find-btn" data-find="close" aria-label="Close (Esc)" title="Close (Esc)"><svg class="mh-icon" aria-hidden="true"><use href="#mh-i-close"/></svg></button>
+    <span class="mh-find-count" data-find="count" role="status"></span>
+  </div>
+  <div class="mh-find-row" id="mh-find-replace" data-find="replace-row" hidden>
+    <span class="mh-find-indent" aria-hidden="true"></span>
+    <label class="mh-find-label" for="mh-find-template">Replace</label>
+    <input type="text" class="mh-find-input" id="mh-find-template" data-find="template" placeholder="Replace with…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" class="mh-btn" data-find="replace" title="Replace this match and go to the next (Enter)" disabled>Replace</button>
+    <button type="button" class="mh-btn" data-find="replace-all" title="Replace every match" disabled>Replace All</button>
+  </div>
+</div>
 
 <footer class="mh-status" id="mh-status">
   <span class="mh-status-parse" id="mh-status-parse" role="status">Ready</span>
@@ -239,6 +294,7 @@
     <button type="button" class="mh-toggle" id="mh-mode-edit" aria-pressed="true" title="The editor and the preview, side by side (Ctrl+Alt+1)">Edit</button>
     <button type="button" class="mh-toggle" id="mh-mode-text" aria-pressed="false" title="The editor alone, the whole width (Ctrl+Alt+2)">Text</button>
     <button type="button" class="mh-toggle" id="mh-mode-view" aria-pressed="false" title="The preview alone, the whole width (Ctrl+Alt+3)">View</button>
+    <button type="button" class="mh-toggle" id="mh-mode-diff" aria-pressed="false" title="The editor beside another text it is compared with (Ctrl+Alt+4)">Diff</button>
   </div>
   <div class="mh-view" role="toolbar" aria-label="View">
     <button type="button" class="mh-toggle mh-toggle--outline" id="mh-view-outline" aria-pressed="false" title="The headings, to jump between">Outline</button>

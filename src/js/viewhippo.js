@@ -39,13 +39,15 @@
 import { VIEW_MODES, isViewMode } from "./view-mode.js";
 
 export const FORMATS = { reads: ["markdown"], writes: ["markdown"] };
+export const FIND_COMMANDS = ["find", "next", "previous", "replace"];
 export const MODES = ["system", "light", "dark"];
 export { VIEW_MODES };
 
 /**
  * The API over an app with load(text, name, { readOnly }), a `text` getter,
- * setTheme(mode), showAbout(), and the layout: a `viewMode` getter,
- * setViewMode(mode) and setReadOnly(on).
+ * setTheme(mode), showAbout(), the layout: a `viewMode` getter,
+ * setViewMode(mode) and setReadOnly(on), findCommand(name) and the
+ * changed-on-disk state, `disk`.
  */
 export function createHippoViewer(app) {
   return {
@@ -86,8 +88,15 @@ export function createHippoViewer(app) {
     },
 
     /**
-     * The layout (view-mode.js): "edit" (editor and preview), "text" (the
-     * editor alone) or "view" (the preview alone) — ViewHippo's View menu.
+     * The layouts (view-mode.js), for ViewHippo's View menu.
+     */
+    getViewModes() {
+      return [...VIEW_MODES];
+    },
+
+    /**
+     * The layout: "edit" (editor and preview), "text" (the editor alone),
+     * "view" (the preview alone) or "diff" (the editor beside another text).
      * The page tells the host when it changes, through viewModeChanged.
      */
     getViewMode() {
@@ -103,6 +112,44 @@ export function createHippoViewer(app) {
     setReadOnly(on) {
       app.setReadOnly(Boolean(on));
     },
+
+    /** The host's Edit menu: "find", "next", "previous" or "replace" (find-bar.js). */
+    find(command) {
+      if (!FIND_COMMANDS.includes(command)) throw new Error(`Unknown find command "${command}": use ${FIND_COMMANDS.join(", ")}.`);
+      app.findCommand(command);
+    },
+
+    /**
+     * The open file changed on disk, or went, or is settled again: see
+     * disk/disk-state.js. `message` is { rev, kind, base, text, … }.
+     */
+    diskChanged(message) {
+      app.disk.diskChanged(message);
+    },
+
+    /** For the host's Save: would what changed on disk merge with the text as it is? */
+    checkMerge(message) {
+      return app.disk.checkMerge(message);
+    },
+
+    /** For the host's Save, once asked: merge it. */
+    applyMerge(message) {
+      return app.disk.applyMerge(message);
+    },
+  };
+}
+
+/**
+ * What the changed-on-disk banner needs of the app around the page, ViewHippo
+ * or MarkHippo's own (desktop.js): to say how a change was settled, and to
+ * ask for another look (the Sync button). On the web there is neither:
+ * nothing is ever found to have changed, and there is no Sync.
+ */
+export function diskHost(bridge = globalThis.markhippoDesktop ?? globalThis.viewHippoHost) {
+  return {
+    canCheck: typeof bridge?.checkDisk === "function",
+    diskResolved: (rev, how) => bridge?.diskResolved?.(rev, how),
+    checkDisk: () => bridge?.checkDisk?.(),
   };
 }
 

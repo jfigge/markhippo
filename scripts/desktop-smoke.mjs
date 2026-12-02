@@ -24,14 +24,15 @@
 // example plugin (and two broken ones) in its plugins folder and a document
 // on the command line, and drives the page over the Chrome DevTools
 // Protocol — Node's own WebSocket, no test framework. Dialogs answer
-// themselves (MARKHIPPO_SAVE_DIR, a development-only knob in main.js), so
+// themselves (MARKHIPPO_SAVE_DIR and MARKHIPPO_ANSWERS, development-only
+// knobs in main.js), so
 // nothing waits on a person. It never prints (the system's dialog would
 // wait) or copies (it would replace what is on your clipboard).
 //
 // A window does open while it runs, for a few seconds.
 
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -59,6 +60,7 @@ copyFileSync(path.join(repo, "examples", "plugins", "highlight.js"), path.join(p
 writeFileSync(path.join(plugins, "broken.js"), 'export default { id: "broken", setup() { throw new Error("on purpose"); } };\n');
 writeFileSync(path.join(plugins, "not-a-plugin.js"), "export const hello = 1;\n");
 writeFileSync(path.join(docs, "pics", "dot.png"), PNG);
+const answers = path.join(root, "answers.txt");
 const notes = path.join(docs, "notes.md");
 writeFileSync(notes, "# Notes\n\nHello ==world==.\n\n![dot](pics/dot.png)\n");
 
@@ -132,7 +134,7 @@ function check(name, ok, detail = "") {
 
 const port = await freePort();
 const app = spawn(electron, [electronDir, `--remote-debugging-port=${port}`, notes], {
-  env: { ...process.env, MARKHIPPO_WEB_DIR: path.join(repo, "src"), MARKHIPPO_USER_DATA: profile, MARKHIPPO_SAVE_DIR: saves },
+  env: { ...process.env, MARKHIPPO_WEB_DIR: path.join(repo, "src"), MARKHIPPO_USER_DATA: profile, MARKHIPPO_SAVE_DIR: saves, MARKHIPPO_ANSWERS: answers },
   stdio: ["ignore", "inherit", "inherit"],
 });
 
@@ -213,6 +215,72 @@ try {
   // Saved, so quitting asks nothing.
   await page2.run(`document.querySelector('[data-action="save"]').click(); await new Promise((r) => setTimeout(r, 600)); return true;`);
   check("the pasted picture's link is saved too", readFileSync(notes, "utf8").includes("assets/screen-shot-1.png"));
+
+  // Another program changes the file.
+  const banner = (want) => waitFor(() => page2.run(`const el = document.getElementById('mh-disk'); return !el.hidden && [...el.querySelectorAll('button')].map((b) => b.textContent).join() === ${JSON.stringify(want)}`), `the banner offering ${want}`, 8000).then(() => true, () => false);
+  const noBanner = () => waitFor(() => page2.run("return document.getElementById('mh-disk').hidden"), "no banner", 8000).then(() => true, () => false);
+  const press = (label) => page2.run(`[...document.querySelectorAll('#mh-disk button')].find((b) => b.textContent === ${JSON.stringify(label)}).click(); return true;`);
+  const text = () => page2.run("return document.getElementById('mh-source').value");
+  const edit = (from, to) => page2.run(`const ta = document.getElementById('mh-source'); ta.value = ta.value.replace(${JSON.stringify(from)}, ${JSON.stringify(to)}); ta.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 700)); return true;`);
+  const saveNow = (answer = "") => {
+    writeFileSync(answers, answer);
+    return page2.run(`document.querySelector('[data-action="save"]').click(); await new Promise((r) => setTimeout(r, 1500)); return true;`);
+  };
+  const onDisk = () => readFileSync(notes, "utf8");
+  const change = (from, to, { rename = false } = {}) => {
+    const next = onDisk().replace(from, to);
+    if (!rename) return writeFileSync(notes, next);
+    writeFileSync(`${notes}.new`, next);
+    return renameSync(`${notes}.new`, notes);
+  };
+  const syncEnabled = () => page2.run("return !document.getElementById('mh-sync').disabled");
+
+  await sleep(2500);
+  check("saving is not a change on disk", await page2.run("return document.getElementById('mh-disk').hidden"));
+  check("Sync is there, with nothing to sync", !(await syncEnabled()) && (await page2.run("return !document.getElementById('mh-sync').hidden")));
+  change("# Notes", "# Notes, changed");
+  check("a change on disk offers Reload and Ignore", await banner("Reload,Ignore"));
+  check("…and has not touched the text", !(await text()).includes("changed"));
+  await press("Ignore");
+  check("Ignore closes it, and enables Sync", (await noBanner()) && (await syncEnabled()));
+  await page2.run("document.getElementById('mh-sync').click(); return true;");
+  check("Sync offers it again", await banner("Reload,Ignore"));
+  await press("Reload");
+  check("Reload shows what is on disk", (await text()).startsWith("# Notes, changed"));
+  check("…and it is saved: Save asks nothing and changes nothing", (await saveNow("Cancel"), onDisk() === (await text())));
+
+  await edit("Saved from the smoke test.", "Mine.");
+  change("# Notes, changed", "# Theirs", { rename: true });
+  check("a file replaced by a rename, with unsaved changes elsewhere, offers Merge", await banner("Merge,Use Disk,Keep Mine"));
+  await press("Merge");
+  check("Merge has both, not yet saved", /# Theirs[^]*Mine\./.test(await text()) && !onDisk().includes("Mine."));
+  await press("Undo");
+  check("Undo brings back the text and the question", !(await text()).includes("Theirs") && (await banner("Merge,Use Disk,Keep Mine")));
+  await saveNow("Cancel");
+  check("Save, cancelled, writes nothing", !onDisk().includes("Mine."));
+  await saveNow("Merge");
+  check("Save, merged, writes both", /# Theirs[^]*Mine\./.test(onDisk()) && onDisk() === (await text()) && (await noBanner()));
+
+  await edit("# Theirs", "# My title");
+  change("# Theirs", "# Their title");
+  check("the same line changed offers Compare", await banner("Compare,Use Disk,Keep Mine"));
+  await page2.call("Page.reload");
+  await sleep(2000);
+  check("…and again after the page is reloaded", await banner("Compare,Use Disk,Keep Mine"));
+  await press("Compare");
+  check("Compare shows both in Diff", await page2.run("return document.getElementById('mh-panes').dataset.mode === 'diff' && document.getElementById('mh-diff-source').value.startsWith('# Their title') && document.getElementById('mh-source').value.startsWith('# My title')"));
+  await saveNow("Overwrite");
+  check("Save, overwriting, writes this text", onDisk().startsWith("# My title") && (await noBanner()));
+  await page2.run("document.getElementById('mh-mode-edit').click(); return true;");
+
+  renameSync(notes, `${notes}.moved`);
+  check("a file moved away is said to be", await banner("Dismiss"));
+  renameSync(`${notes}.moved`, notes);
+  check("…and back, no more is said", await noBanner());
+  rmSync(notes);
+  check("a deleted file is said to be", await banner("Dismiss"));
+  await saveNow();
+  check("…and Save puts it back", existsSync(notes) && onDisk() === (await text()) && (await noBanner()));
   page2.close();
   page.close();
 } catch (err) {

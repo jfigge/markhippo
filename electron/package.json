@@ -29,6 +29,7 @@
     },
     "files": [
       "main.js",
+      "disk-watch.js",
       "policy.js",
       "preload.js",
       "package.json",

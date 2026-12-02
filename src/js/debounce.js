@@ -33,6 +33,9 @@ export const RENDER_DELAY_MS = 1000;
 // The document is kept in the browser's storage after a longer pause: with
 // pictures in it, it can be megabytes, and the write blocks the page.
 export const STORE_DELAY_MS = 2000;
+// What the changed-on-disk banner offers depends on the text: worked out
+// again once typing pauses (a click on it always does, at once).
+export const DISK_DELAY_MS = 400;
 
 // A debounced `fn`: each call restarts the wait. `.flush()` runs a pending
 // call now; `.cancel()` drops it.

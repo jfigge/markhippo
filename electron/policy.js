@@ -239,7 +239,67 @@ function saveFilters(name) {
   return FILTERS[ext] ? [{ name: FILTERS[ext], extensions }] : [];
 }
 
+/** What Edit's Find items are, and their keys. */
+const FIND_ITEMS = Object.freeze([
+  { id: "find", label: "Find…", mac: "Cmd+F", other: "Ctrl+F" },
+  { id: "next", label: "Find Next", mac: "Cmd+G", other: "F3" },
+  { id: "previous", label: "Find Previous", mac: "Shift+Cmd+G", other: "Shift+F3" },
+  { id: "replace", label: "Replace…", mac: "Alt+Cmd+F", other: "Ctrl+H" },
+]);
+
+/**
+ * The Edit menu: the one Electron's editMenu role makes (roles, which is what
+ * makes the clipboard shortcuts work on macOS), with Find. `find(id)` is called
+ * with the item chosen; with `canFind` false they are greyed out.
+ */
+function editMenu({ isMac, canFind = true }, find) {
+  const role = (...roles) => roles.map((r) => ({ role: r }));
+  const line = { type: "separator" };
+  return {
+    label: "Edit",
+    submenu: [
+      ...role("undo", "redo"),
+      line,
+      ...role("cut", "copy", "paste"),
+      ...(isMac ? role("pasteAndMatchStyle", "delete", "selectAll") : [...role("delete"), line, ...role("selectAll")]),
+      line,
+      ...FIND_ITEMS.map(({ id, label, mac, other }) => ({ label, accelerator: isMac ? mac : other, enabled: canFind, click: () => find(id) })),
+      ...(isMac
+        ? [
+            line,
+            {
+              label: "Substitutions",
+              submenu: [...role("showSubstitutions"), line, ...role("toggleSmartQuotes", "toggleSmartDashes", "toggleTextReplacement")],
+            },
+            { label: "Speech", submenu: role("startSpeaking", "stopSpeaking") },
+          ]
+        : []),
+    ],
+  };
+}
+
+/** Save's question about a file that changed on disk: the dialog, and what each button means. */
+function saveQuestion(name, { ok, conflicts = [] }) {
+  const choices = ok ? ["merge", "overwrite", "cancel"] : ["overwrite", "cancel"];
+  const labels = { merge: "Merge", overwrite: "Overwrite", cancel: "Cancel" };
+  const why = conflicts.length ? `They can't be merged: ${conflicts.slice(0, 3).join("; ")}${conflicts.length > 3 ? `; and ${conflicts.length - 3} more` : ""}.` : "They can't be merged.";
+  return {
+    choices,
+    options: {
+      type: "warning",
+      message: `“${name}” has changed on disk since you opened or saved it.`,
+      detail: ok ? "Merge keeps those changes and yours. Overwrite replaces them with your text." : `${why} Overwrite replaces what is on disk with your text.`,
+      buttons: choices.map((c) => labels[c]),
+      // Never Overwrite by pressing Return.
+      defaultId: ok ? 0 : 1,
+      cancelId: choices.indexOf("cancel"),
+    },
+  };
+}
+
 module.exports = {
+  editMenu,
+  saveQuestion,
   SCHEME,
   HOST,
   ORIGIN,

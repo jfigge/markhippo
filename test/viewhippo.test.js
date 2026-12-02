@@ -23,7 +23,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { FORMATS, createHippoViewer, host, installHippoViewer } from "../src/js/viewhippo.js";
+import { FORMATS, createHippoViewer, host, diskHost, installHippoViewer } from "../src/js/viewhippo.js";
 
 /** What the API needs from the app, recorded. */
 function fakeApp(text = "") {
@@ -169,4 +169,51 @@ describe("host", () => {
   test("is null without ViewHippo's bridge: a browser tab, or MarkHippo's own desktop app", () => {
     assert.equal(host, null);
   });
+});
+
+describe("the file changing on disk", () => {
+  test("is passed to the App's disk state, and its answers back", () => {
+    const calls = [];
+    const app = fakeApp();
+    app.disk = {
+      diskChanged: (m) => calls.push(["changed", m]),
+      checkMerge: (m) => (calls.push(["check", m]), { ok: true, conflicts: [] }),
+      applyMerge: (m) => (calls.push(["apply", m]), { ok: false }),
+    };
+    const viewer = createHippoViewer(app);
+    assert.equal(viewer.diskChanged({ rev: 1 }), undefined);
+    assert.deepEqual(viewer.checkMerge({ rev: 2 }), { ok: true, conflicts: [] });
+    assert.deepEqual(viewer.applyMerge({ rev: 3 }), { ok: false });
+    assert.deepEqual(calls, [["changed", { rev: 1 }], ["check", { rev: 2 }], ["apply", { rev: 3 }]]);
+  });
+
+  test("how it was settled, and asking for another look, go to the app's bridge", () => {
+    const told = [];
+    const host = diskHost({ diskResolved: (...a) => told.push(a), checkDisk: () => told.push("check") });
+    assert.equal(host.canCheck, true);
+    host.diskResolved(4, "merge");
+    host.checkDisk();
+    assert.deepEqual(told, [[4, "merge"], "check"]);
+  });
+
+  test("without the bridge there is no Sync, and nothing to tell", () => {
+    for (const bridge of [undefined, {}]) {
+      const host = diskHost(bridge);
+      assert.equal(host.canCheck, false);
+      assert.doesNotThrow(() => host.diskResolved(1, "reload"));
+      assert.doesNotThrow(() => host.checkDisk());
+    }
+  });
+});
+
+test("the layouts it has are listed, for a host that offers them in a menu", () => {
+  assert.deepEqual(createHippoViewer(fakeApp()).getViewModes(), ["edit", "text", "view", "diff"]);
+});
+
+test("the host's Find commands go to the app; any other is refused", () => {
+  const got = [];
+  const api = createHippoViewer({ findCommand: (name) => got.push(name) });
+  for (const name of ["find", "next", "previous", "replace"]) api.find(name);
+  assert.deepEqual(got, ["find", "next", "previous", "replace"]);
+  assert.throws(() => api.find("all"), /Unknown find command/);
 });

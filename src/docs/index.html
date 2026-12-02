@@ -39,6 +39,8 @@
       <li><a href="#images">Images</a></li>
       <li><a href="#files">Opening, saving and exporting</a></li>
       <li><a href="#desktop">The desktop app</a></li>
+      <li><a href="#find">Find and replace</a></li>
+      <li><a href="#disk">When the file changes on disk</a></li>
       <li><a href="#keys">Keyboard</a></li>
       <li><a href="#syntax">What markdown it understands</a></li>
       <li><a href="#privacy">Privacy and safety</a></li>
@@ -53,13 +55,14 @@
   <p>The colours and the preview both show exactly what the parser understood. A <code>#</code> turns heading-coloured the moment it makes a heading, and if you leave a <code>```</code> code fence unclosed, everything below it turns into code, in the editor as well as the preview. That makes a missing fence easy to spot.</p>
   <p>Code in a fenced block is coloured for its language, named after the opening fence (<code>```python</code>). MarkHippo knows JavaScript, TypeScript, JSON, YAML, Python, HTML and XML, CSS, shell, SQL, C, C++, C#, Java, Kotlin, Go, Rust, Swift, INI and TOML, Dockerfiles and diffs, and the usual short names for them (<code>js</code>, <code>py</code>, <code>yml</code>, <code>sh</code>…).</p>
   <p>Drag the bar between the panes to resize them. You can also focus the bar and use the arrow keys. On a narrow screen the preview sits below the source.</p>
-  <p id="layouts">Three buttons in the status bar switch the layout:</p>
+  <p id="layouts">Four buttons in the status bar switch the layout:</p>
   <ul>
     <li><strong>Edit</strong> shows the editor and the preview side by side, as above.</li>
     <li><strong>Text</strong> shows the editor alone, the whole width of the window: more room while you write.</li>
     <li><strong>View</strong> shows the preview alone, the whole width: the document as it reads.</li>
+    <li><strong>Diff</strong> shows the editor beside another text to compare it with: paste or type it, or <strong>Load…</strong> a file. Lines that differ are coloured, and the words that differ in them more strongly. The panes scroll together, and the arrows (<kbd>Alt</kbd>+<kbd>↑</kbd> and <kbd>↓</kbd>) step through the differences. Both panes can be edited; only the left one is your document.</li>
   </ul>
-  <p>Switching keeps your place: what was at the top of the pane you were reading is at the top of the one you switch to. MarkHippo remembers the layout you chose and opens in it next time. The keys are <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> on a Mac); in ViewHippo they are also in the <strong>View</strong> menu, as <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd>.</p>
+  <p>Switching keeps your place: what was at the top of the pane you were reading is at the top of the one you switch to. MarkHippo remembers the layout you chose and opens in it next time (but never in Diff). The keys are <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>1</kbd> to <kbd>4</kbd> on a Mac); in ViewHippo they are also in the <strong>View</strong> menu, as <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>.</p>
   <p>In ViewHippo, a file you are not allowed to change opens in View, and the status bar says <strong>Read-only</strong>. You can still switch to Edit or Text to read and copy its markdown, but not change it; Save As makes a copy you can edit.</p>
   <p>The status bar shows how long the last parse took and whether the whole document or only part of it was parsed. It also shows the document's size and the cursor's line and column.</p>
   <p>The mode button in the header switches between System (follow the operating system), Light and Dark.</p>
@@ -79,7 +82,7 @@
   <h2 id="navigate">Finding your way around</h2>
   <p>Three switches at the right of the status bar, at the bottom of the window:</p>
   <ul>
-    <li><strong>Sync scroll</strong> (on to begin with) keeps the editor and the preview at the same place: scroll either one and the other follows, heading for heading. It needs both panes, so it is greyed out in the Text and View layouts.</li>
+    <li><strong>Sync scroll</strong> (on to begin with) keeps the editor and the preview at the same place: scroll either one and the other follows, heading for heading. It needs both panes, so it is greyed out in the other layouts.</li>
     <li><strong>Outline</strong> shows the document's headings in a panel on the left. Choose one to jump there in both panes. The section you're looking at is highlighted.</li>
     <li><strong>Minimap</strong> shows the whole document in miniature beside the editor, in the editor's colours, with the part in view marked. Click or drag on it to go somewhere.</li>
   </ul>
@@ -127,9 +130,28 @@
     <li><strong>Pictures beside the document.</strong> Once a document is saved, pasted or dropped pictures go in an <code>assets</code> folder beside it (see <a href="#images">Images</a>). Pictures a document already links to by a path, such as <code>images/diagram.png</code>, show in the preview too.</li>
     <li><strong>Exports where you choose.</strong> Each export is saved through the usual Save dialog. <strong>Export → PDF</strong> makes a PDF directly, without the print dialog. Pictures beside the document go inside the HTML page, the RTF and the PDF.</li>
     <li><strong>Your own plugins.</strong> See <a href="#your-plugins">Your own plugins</a>.</li>
-    <li><strong>A menu bar</strong> with the commands, the layouts (Edit, Text Only, Preview Only, on <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>), the views (Outline, Minimap, Sync scroll) and the user guide, which opens in a window of its own.</li>
+    <li><strong>A menu bar</strong> with the commands, the layouts (Edit, Text Only, Preview Only, Diff, on <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>), the views (Outline, Minimap, Sync scroll) and the user guide, which opens in a window of its own.</li>
   </ul>
   <p>The desktop app makes no network requests except for pictures a document shows from the web. Links open in your browser.</p>
+
+  <h2 id="find">Find and replace</h2>
+  <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>F</kbd> opens a bar at the bottom of the page (in the desktop app and ViewHippo these are in the <strong>Edit</strong> menu). It finds as you type, starting from the cursor, marks every match, and says which one you are at. It searches the markdown; in the View layout, the document as it reads; in Diff, whichever pane you last used.</p>
+  <ul>
+    <li>The arrows, or <kbd>Enter</kbd> and <kbd>Shift</kbd>+<kbd>Enter</kbd>, go to the next and previous match, round the ends. Find Next and Find Previous work with the bar closed too.</li>
+    <li><strong>Cc</strong> matches case. Off, <code>note</code> also finds <code>Note</code>.</li>
+    <li><strong>.*</strong> takes what you type as a regular expression (JavaScript's), in which <code>^</code> and <code>$</code> match at each line.</li>
+    <li><kbd>Esc</kbd> closes the bar, leaving the match selected.</li>
+  </ul>
+  <p><strong>Replace</strong> (<kbd>Ctrl</kbd>+<kbd>H</kbd>, or <kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>F</kbd> on a Mac, or the arrow at the left of the bar) adds a second row: <strong>Replace</strong> changes the selected match and goes to the next, <strong>Replace All</strong> changes every one, which Undo takes back in one step. From the View layout it switches to Edit. With <strong>.*</strong>, the replacement can use <code>$1</code> and so on for the groups, <code>$&lt;name&gt;</code> for a named one, <code>$&amp;</code> for the match, <code>$$</code> for a dollar, and <code>\n</code> and <code>\t</code>.</p>
+
+  <h2 id="disk">When the file changes on disk</h2>
+  <p>In the desktop app and in ViewHippo, a file you have open is watched. If another program changes it, a notice appears above the document. Nothing changes until you choose:</p>
+  <ul>
+    <li>With no unsaved changes: <strong>Reload</strong> shows the version on disk, keeping your place; <strong>Ignore</strong> leaves things as they are.</li>
+    <li>With unsaved changes elsewhere in the document: <strong>Merge</strong> brings the changes on disk into your text, which is then not saved until you save it; <strong>Use Disk</strong> replaces your text; <strong>Keep Mine</strong> keeps it as it is.</li>
+    <li>When both changed the same lines, or lines next to each other, they can’t be merged, and the notice says which. <strong>Compare</strong> opens the Diff layout with the version on disk on the right.</li>
+  </ul>
+  <p>Reload, Use Disk and Merge can be undone from the notice. After Ignore, the <strong>Sync</strong> button looks at the file again and asks again. Saving over a change you have not settled asks first. If the file is deleted or moved, the notice says so, and Save puts it back.</p>
 
   <h2 id="keys">Keyboard</h2>
   <table>
@@ -140,7 +162,10 @@
       <tr><td><kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Enter</kbd> or <kbd>Tab</kbd>, <kbd>Esc</kbd></td><td>In the suggestion list: choose, insert, close</td></tr>
       <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Indent or outdent the current line, or every selected line, by two spaces</td></tr>
       <tr><td><kbd>Esc</kbd>, then <kbd>Tab</kbd></td><td>Move focus out of the editor</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd> on a Mac)</td><td>Layout: Edit, Text or View (see <a href="#layouts">layouts</a>)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd> on a Mac)</td><td>Layout: Edit, Text, View or Diff (see <a href="#layouts">layouts</a>)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>F</kbd></td><td>Find</td></tr>
+      <tr><td><kbd>F3</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>G</kbd></td><td>Find next (with <kbd>Shift</kbd>, previous)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>H</kbd> (<kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>F</kbd> on a Mac)</td><td>Replace</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>O</kbd></td><td>Open a file</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd></td><td>Save (download) the markdown</td></tr>
       <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd></td><td>Print the document, or save it as a PDF</td></tr>

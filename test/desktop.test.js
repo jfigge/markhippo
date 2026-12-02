@@ -202,6 +202,24 @@ describe("packaging (electron/package.json)", () => {
 
   test("markdown files open with it, and everything main.js loads is packaged", () => {
     assert.deepEqual(build.fileAssociations[0].ext, ["md", "markdown", "mdown", "mkd", "mkdn"]);
-    for (const file of [main, "policy.js", "preload.js", "web/**/*"]) assert.ok(build.files.includes(file), file);
+    for (const file of [main, "disk-watch.js", "policy.js", "preload.js", "web/**/*"]) assert.ok(build.files.includes(file), file);
   });
+});
+
+test("the Edit menu has Find, Find Next, Find Previous and Replace, beside the system's own", () => {
+  for (const isMac of [true, false]) {
+    const got = [];
+    const { label, submenu } = policy.editMenu({ isMac }, (id) => got.push(id));
+    assert.equal(label, "Edit");
+    for (const role of ["undo", "redo", "cut", "copy", "paste", "selectAll"]) assert.ok(submenu.some((i) => i.role === role), role);
+    const items = submenu.filter((i) => i.click);
+    assert.deepEqual(items.map((i) => i.label), ["Find…", "Find Next", "Find Previous", "Replace…"]);
+    assert.deepEqual(
+      items.map((i) => i.accelerator),
+      isMac ? ["Cmd+F", "Cmd+G", "Shift+Cmd+G", "Alt+Cmd+F"] : ["Ctrl+F", "F3", "Shift+F3", "Ctrl+H"],
+    );
+    for (const item of items) item.click();
+    assert.deepEqual(got, ["find", "next", "previous", "replace"]);
+  }
+  assert.ok(policy.editMenu({ isMac: true, canFind: false }, () => {}).submenu.filter((i) => i.click).every((i) => i.enabled === false));
 });
