@@ -17,29 +17,34 @@
  * with MarkHippo. If not, see <https://www.gnu.org/licenses/>.
  */
 
-// view-mode.test.js — Edit, Text and View, and which one a document opens in.
+// view-mode.test.js — Edit, Text, View and Diff, and which one a document opens in.
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { VIEW_MODES, isViewMode, modeForKey, panesOf, resolveMode } from "../src/js/view-mode.js";
 
 describe("the layouts", () => {
-  test("Edit, Text and View, in that order", () => {
-    assert.deepEqual([...VIEW_MODES], ["edit", "text", "view"]);
+  test("Edit, Text, View and Diff, in that order", () => {
+    assert.deepEqual([...VIEW_MODES], ["edit", "text", "view", "diff"]);
     assert.ok(VIEW_MODES.every(isViewMode));
     for (const x of ["", "Edit", "preview", null, undefined, 1]) assert.equal(isViewMode(x), false);
   });
 
-  test("Edit shows both panes, Text the editor, View the preview", () => {
-    assert.deepEqual(panesOf("edit"), { editor: true, preview: true });
-    assert.deepEqual(panesOf("text"), { editor: true, preview: false });
-    assert.deepEqual(panesOf("view"), { editor: false, preview: true });
+  test("Edit shows both panes, Text the editor, View the preview, Diff the editor and what it is compared with", () => {
+    assert.deepEqual(panesOf("edit"), { editor: true, preview: true, diff: false });
+    assert.deepEqual(panesOf("text"), { editor: true, preview: false, diff: false });
+    assert.deepEqual(panesOf("view"), { editor: false, preview: true, diff: false });
+    assert.deepEqual(panesOf("diff"), { editor: true, preview: false, diff: true });
   });
 });
 
 describe("the layout a document opens in", () => {
   test("the one last chosen", () => {
-    for (const mode of VIEW_MODES) assert.equal(resolveMode(mode), mode);
+    for (const mode of ["edit", "text", "view"]) assert.equal(resolveMode(mode), mode);
+  });
+
+  test("never Diff: there is nothing to compare with yet", () => {
+    assert.equal(resolveMode("diff"), "edit");
   });
 
   test("Edit when nothing (or nonsense) was saved", () => {
@@ -53,17 +58,18 @@ describe("the layout a document opens in", () => {
 });
 
 describe("the shortcuts", () => {
-  test("Ctrl+Alt+1/2/3, or ⌘⌥1/2/3", () => {
+  test("Ctrl+Alt+1/2/3/4, or ⌘⌥1/2/3/4", () => {
     assert.equal(modeForKey({ code: "Digit1", ctrlKey: true, altKey: true }), "edit");
     assert.equal(modeForKey({ code: "Digit2", metaKey: true, altKey: true }), "text");
     assert.equal(modeForKey({ code: "Digit3", ctrlKey: true, altKey: true }), "view");
+    assert.equal(modeForKey({ code: "Digit4", metaKey: true, altKey: true }), "diff");
   });
 
   test("not without both modifiers, not with Shift, not other keys", () => {
     assert.equal(modeForKey({ code: "Digit1", ctrlKey: true }), null);
     assert.equal(modeForKey({ code: "Digit1", altKey: true }), null);
     assert.equal(modeForKey({ code: "Digit1", ctrlKey: true, altKey: true, shiftKey: true }), null);
-    assert.equal(modeForKey({ code: "Digit4", ctrlKey: true, altKey: true }), null);
+    assert.equal(modeForKey({ code: "Digit5", ctrlKey: true, altKey: true }), null);
     assert.equal(modeForKey({ code: "KeyE", metaKey: true, altKey: true }), null);
   });
 });

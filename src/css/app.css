@@ -41,6 +41,9 @@
   --code-bg: #f3f3f5;
   --quote-bar: #eeb183;
   --error: #c4271d;
+  --diff-added: #1a7f37;
+  --diff-missing: #c4271d;
+  --diff-changed: #b07800;
 
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -70,6 +73,9 @@
     --code-bg: #242424;
     --quote-bar: #80410f;
     --error: #ff7b72;
+    --diff-added: #56d364;
+    --diff-missing: #ff7b72;
+    --diff-changed: #e3b341;
     color-scheme: dark;
   }
 }
@@ -89,6 +95,9 @@
   --code-bg: #242424;
   --quote-bar: #80410f;
   --error: #ff7b72;
+  --diff-added: #56d364;
+  --diff-missing: #ff7b72;
+  --diff-changed: #e3b341;
   color-scheme: dark;
 }
 
@@ -474,6 +483,146 @@ body {
   display: none;
 }
 
+/* Diff: the editor and the text it is compared with, under a bar. */
+.mh-diff-bar,
+.mh-panes:not([data-mode="diff"]) > .mh-pane--diff {
+  display: none;
+}
+
+.mh-panes[data-mode="diff"] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.mh-panes[data-mode="diff"] > .mh-pane--preview {
+  display: none;
+}
+
+.mh-panes[data-mode="diff"] > .mh-diff-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--surface-0);
+  background: var(--mantle);
+  font-size: 13px;
+}
+
+.mh-diff-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-diff-title--right {
+  margin-left: auto;
+}
+
+.mh-diff-count {
+  margin-left: 12px;
+  color: var(--subtext);
+  white-space: nowrap;
+}
+
+.mh-diff-bar [hidden] {
+  display: none;
+}
+
+/* The marks: the text again, unseen, with backgrounds. */
+.mh-diff-marks {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 16px 20px 40vh;
+  color: transparent;
+  font-family: var(--mono);
+  font-size: var(--code-size);
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  line-height: var(--code-line);
+  overflow-wrap: break-word;
+  pointer-events: none;
+  tab-size: 4;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.mh-panes:not([data-mode="diff"]) .mh-diff-marks {
+  display: none;
+}
+
+.mh-diff-marks > span {
+  display: block;
+}
+
+.mh-highlight {
+  position: relative;
+}
+
+.mh-dl {
+  margin: 0 -20px;
+  padding: 0 20px;
+  border-left: 4px solid var(--diff-line);
+  padding-left: 16px;
+  background: color-mix(in srgb, var(--diff-line) 14%, transparent);
+}
+
+.mh-dl--changed { --diff-line: var(--diff-changed); }
+.mh-dl--missing { --diff-line: var(--diff-missing); }
+.mh-dl--added { --diff-line: var(--diff-added); }
+
+.mh-dw {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--diff-line, var(--diff-changed)) 38%, transparent);
+}
+
+/* ── The open file changed on disk ──────────────────────────────────────── */
+
+.mh-disk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--surface-1);
+  background: color-mix(in srgb, var(--diff-changed) 18%, var(--bg));
+  font-size: 13px;
+}
+
+.mh-disk[hidden] {
+  display: none;
+}
+
+.mh-disk--info {
+  background: var(--selection);
+}
+
+.mh-disk-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mh-disk-message {
+  font-weight: 600;
+}
+
+.mh-disk-detail {
+  overflow-wrap: anywhere;
+}
+
+.mh-disk-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
+}
+
+#mh-sync[hidden] {
+  display: none;
+}
+
 /* Narrow screens: the panes stack, preview under the source. */
 @media (max-width: 700px) {
   .mh-panes {
@@ -489,6 +638,10 @@ body {
 
   .mh-pane--source {
     border-bottom: 1px solid var(--surface-1);
+  }
+
+  .mh-panes[data-mode="diff"] {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -516,6 +669,130 @@ body {
   color: var(--on-brand);
   font-size: 16px;
   font-weight: 600;
+}
+
+/* ── Find and Replace ───────────────────────────────────────────────────── */
+
+.mh-find {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid var(--surface-1);
+  background: var(--mantle);
+}
+
+.mh-find[hidden],
+.mh-find-row[hidden] {
+  display: none;
+}
+
+.mh-find-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mh-find-row + .mh-find-row {
+  margin-top: 6px;
+}
+
+.mh-find-toggle,
+.mh-find-indent {
+  flex: none;
+  width: 28px;
+}
+
+.mh-find-toggle .mh-icon {
+  transform: rotate(-90deg);
+}
+
+.mh-find-toggle[aria-expanded="true"] .mh-icon {
+  transform: none;
+}
+
+.mh-find-label {
+  flex: none;
+  width: 68px;
+  color: var(--subtext);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mh-find-input {
+  flex: 0 1 310px;
+  min-width: 80px;
+  padding: 4px 10px;
+  border: 1px solid var(--surface-1);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/20px var(--mono);
+}
+
+.mh-find-input:disabled {
+  opacity: 0.6;
+}
+
+.mh-find-input[aria-invalid="true"] {
+  border-color: var(--error);
+  outline-color: var(--error);
+}
+
+.mh-find-count {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--subtext);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-find-count[data-state="error"],
+.mh-find-count[data-state="none"] {
+  color: var(--error);
+}
+
+.mh-find-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 30px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--subtext);
+  font: 600 13px/20px var(--mono);
+  cursor: pointer;
+}
+
+.mh-find-btn:hover:not(:disabled) {
+  background: var(--surface-0);
+  color: var(--text);
+}
+
+.mh-find-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mh-find-btn[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--selection);
+  color: var(--text);
+}
+
+/* In what is not an editor — and in the editor's coloured copy (js/find-dom.js). */
+::highlight(find) {
+  background-color: color-mix(in srgb, var(--diff-changed) 35%, transparent);
+}
+
+::highlight(find-current) {
+  background-color: color-mix(in srgb, var(--brand) 60%, transparent);
 }
 
 /* ── Status bar ─────────────────────────────────────────────────────────── */
@@ -980,6 +1257,16 @@ body {
 
 .mh-btn--danger {
   color: var(--error);
+}
+
+.mh-btn--primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.mh-btn--primary:hover {
+  background: color-mix(in srgb, var(--brand) 85%, var(--text));
 }
 
 .mh-btn:disabled {

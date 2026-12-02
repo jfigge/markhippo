@@ -27,6 +27,8 @@
 //   * Files. Open and save in place, with the system's dialogs; open from
 //     Finder or Explorer, or the command line; ask before unsaved changes
 //     are lost. Exports are saved through a dialog rather than downloaded.
+//   * Changes on disk. The open file is watched (disk-watch.js); the page
+//     says what changed, and Save asks before writing over it.
 //   * Images. A picture pasted into a saved document is written to an
 //     assets/ folder beside it and linked by its relative path — the
 //     design's plan for the desktop (on the web it goes in the document).
@@ -49,6 +51,7 @@ const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, proto
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
+const { DiskWatch, toLF } = require("./disk-watch");
 const policy = require("./policy");
 
 // Before the app is ready: the page's scheme behaves like https — an origin,
@@ -64,10 +67,15 @@ protocol.registerSchemesAsPrivileged([
 //                        test's
 //   MARKHIPPO_SAVE_DIR   save dialogs answer themselves with this folder and
 //                        the name offered — the smoke test's
+//   MARKHIPPO_ANSWERS    a file of button labels, one a line: a question is
+//                        answered with the last one — the smoke test's
+// and `make debug`, which runs the shell with an IPC channel (followDebugger).
 const DEV = !app.isPackaged;
 const WEB_DIR = DEV && process.env.MARKHIPPO_WEB_DIR ? path.resolve(process.env.MARKHIPPO_WEB_DIR) : path.join(__dirname, "web");
 if (DEV && process.env.MARKHIPPO_USER_DATA) app.setPath("userData", path.resolve(process.env.MARKHIPPO_USER_DATA));
 const SAVE_DIR = DEV && process.env.MARKHIPPO_SAVE_DIR ? path.resolve(process.env.MARKHIPPO_SAVE_DIR) : null;
+
+const ANSWERS = DEV && process.env.MARKHIPPO_ANSWERS ? path.resolve(process.env.MARKHIPPO_ANSWERS) : null;
 
 const HOME_PAGE = "https://hippoherd.com/markhippo/about/";
 const WEB_APP = "https://hippoherd.com/markhippo/";
@@ -86,6 +94,19 @@ const sessionFile = () => path.join(app.getPath("userData"), "session.json");
 // The document: its file (null while untitled), the text last read from or
 // written to it, and whether the editor holds changes since.
 const doc = { path: null, savedText: "", dirty: false };
+// Its file, watched for another program changing it.
+const watch = new DiskWatch({
+  getBase: () => doc.savedText,
+  setBase: (text) => {
+    doc.savedText = text;
+    send("disk", { method: "base", message: text });
+  },
+  tell: (message) => send("disk", { method: "diskChanged", message }),
+  changed: () => updateTitle(),
+});
+const isGone = () => watch.pending?.kind === "gone";
+// Unsaved: changed since it was saved, or with no file any more to be saved in.
+const isUnsaved = () => doc.dirty || isGone();
 // A file asked for before there was a window to open it in (macOS sends
 // open-file before ready at launch; the command line is read at start).
 let requested = null;
@@ -212,7 +233,7 @@ function createWindow() {
     if (details.isMainFrame && !details.isSameDocument) dropQuestions();
   });
   win.on("close", (event) => {
-    if (closing || !doc.dirty) return;
+    if (closing || !isUnsaved()) return;
     event.preventDefault();
     confirmDiscard().then((ok) => {
       if (!ok) return;
@@ -220,6 +241,7 @@ function createWindow() {
       win.close();
     });
   });
+  win.on("focus", () => watch.check());
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
     closing = false;
@@ -257,10 +279,10 @@ function openGuide() {
 
 function updateTitle() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.setTitle(policy.windowTitle({ name: docName(), dirty: doc.dirty, platform: process.platform }));
+  mainWindow.setTitle(policy.windowTitle({ name: docName(), dirty: isUnsaved(), platform: process.platform }));
   if (process.platform === "darwin") {
     mainWindow.setRepresentedFilename(doc.path ?? "");
-    mainWindow.setDocumentEdited(doc.dirty);
+    mainWindow.setDocumentEdited(isUnsaved());
   }
 }
 
@@ -274,12 +296,30 @@ const send = (channel, data) => {
 let asked = 0;
 const answers = new Map();
 function ask(command) {
+  return question("command", { command });
+}
+
+// The same, of the page's changed-on-disk state: checkMerge, applyMerge, text.
+const askDisk = (method, message = null) => question("disk", { method, message });
+
+function question(channel, data) {
   if (!mainWindow || mainWindow.isDestroyed()) return Promise.resolve(null);
   const id = ++asked;
   return new Promise((resolve) => {
     answers.set(id, resolve);
-    send("command", { command, id });
+    send(channel, { ...data, id });
   });
+}
+
+// A question to the user; in the smoke test, answered from its file.
+async function askUser(options) {
+  if (ANSWERS) {
+    const label = (await fs.readFile(ANSWERS, "utf8").catch(() => "")).trim().split("\n").at(-1);
+    console.log(`[smoke] ${options.message} → ${label}`);
+    const response = options.buttons.indexOf(label);
+    return { response: response >= 0 ? response : options.cancelId };
+  }
+  return dialog.showMessageBox(mainWindow, options);
 }
 
 // A page that reloads or dies answers nothing: what was asked of it is
@@ -293,15 +333,16 @@ function dropQuestions() {
 
 // Unsaved changes: save them, drop them, or stay. Answers whether to go on.
 async function confirmDiscard() {
-  if (!doc.dirty || !mainWindow || mainWindow.isDestroyed()) return true;
+  if (!isUnsaved() || !mainWindow || mainWindow.isDestroyed()) return true;
   showWindow();
-  const { response } = await dialog.showMessageBox(mainWindow, {
+  const gone = isGone();
+  const { response } = await askUser({
     type: "warning",
     buttons: ["Save", "Don't Save", "Cancel"],
     defaultId: 0,
     cancelId: 2,
-    message: `Do you want to save the changes you made to ${docName()}?`,
-    detail: "Your changes will be lost if you don't save them.",
+    message: gone ? `${docName()} was deleted or moved. Do you want to save it?` : `Do you want to save the changes you made to ${docName()}?`,
+    detail: gone ? "Its text will be lost if you don't: Save puts the file back." : "Your changes will be lost if you don't save them.",
   });
   if (response === 2) return false;
   if (response === 1) {
@@ -313,9 +354,45 @@ async function confirmDiscard() {
 }
 
 async function readDocument(file) {
-  const text = await fs.readFile(file, "utf8");
-  // A byte-order mark is not part of the text.
-  return text.replace(/^\uFEFF/, "");
+  const bytes = await fs.readFile(file);
+  // A byte-order mark is not part of the text, and the editor's line ends
+  // are its own: text it has not changed is not to count as changed.
+  return { bytes, text: toLF(bytes.toString("utf8")) };
+}
+
+// `file` is the document now, with `text`, as `content` on disk.
+function setDocument(file, text, content) {
+  watch.detach();
+  Object.assign(doc, { path: file, savedText: text, dirty: false });
+  if (file) watch.attach(file, content);
+}
+
+// Save over the document's own file. If another program changed it and that
+// is not settled, the user is asked first — again, if it changes meanwhile —
+// and the text is taken after the last question. Answers the text, or null.
+async function saveInPlace(first) {
+  let text = first;
+  let overwrite = null; // the change the user chose to write over
+  for (;;) {
+    const change = await watch.beforeSave();
+    if (change && change.rev !== overwrite && change.text !== text) {
+      const checked = change.mergeable ? await askDisk("checkMerge", change) : null;
+      const { options, choices } = policy.saveQuestion(docName(), checked ?? { ok: false });
+      const { response } = await askUser(options);
+      const choice = choices[response];
+      if (choice === "cancel") return null;
+      const now = await watch.beforeSave();
+      if (now?.rev === change.rev) {
+        if (choice === "overwrite") overwrite = change.rev;
+        else if ((await askDisk("applyMerge", change))?.ok) watch.merged(change.rev);
+      }
+      text = await askDisk("text");
+      if (!isText(text)) return null;
+      continue;
+    }
+    const saving = text;
+    if (await watch.save(saving, change?.rev, () => fs.writeFile(doc.path, saving, "utf8"))) return saving;
+  }
 }
 
 function remember(file) {
@@ -343,23 +420,23 @@ async function openDocument(file) {
   }
   await starting;
   if (!(await confirmDiscard())) return;
-  let text;
+  let text, bytes;
   try {
-    text = await readDocument(file);
+    ({ text, bytes } = await readDocument(file));
   } catch (err) {
     dialog.showMessageBox(mainWindow, { type: "error", message: `${path.basename(file)} could not be opened.`, detail: err.message });
     return;
   }
-  Object.assign(doc, { path: file, savedText: text, dirty: false });
   remember(file);
-  updateTitle();
   send("load", { path: file, name: path.basename(file), text });
+  setDocument(file, text, bytes);
+  updateTitle();
   showWindow();
 }
 
 async function newDocument() {
   if (!(await confirmDiscard())) return;
-  Object.assign(doc, { path: null, savedText: "", dirty: false });
+  setDocument(null, "", "");
   remember(null);
   updateTitle();
   send("load", { path: null, name: "untitled.md", text: "" });
@@ -410,14 +487,18 @@ function bridge() {
   // reload does not count it as changed.
   handle("initial", async (untitled) => {
     const info = { version: app.getVersion(), platform: process.platform };
-    if (started) return { ...info, reload: true, document: { path: doc.path, name: docName(), savedText: doc.savedText } };
+    if (started) {
+      // The new page has not been told of a change still to be settled.
+      setImmediate(() => watch.resend());
+      return { ...info, reload: true, document: { path: doc.path, name: docName(), savedText: doc.savedText } };
+    }
     started = true;
     starting = (async () => {
       for (const file of [requested, await lastSession()]) {
         if (!file) continue;
         try {
-          const text = await readDocument(file);
-          Object.assign(doc, { path: file, savedText: text, dirty: false });
+          const { text, bytes } = await readDocument(file);
+          setDocument(file, text, bytes);
           remember(file);
           updateTitle();
           return { ...info, document: { path: file, name: path.basename(file), text } };
@@ -440,16 +521,32 @@ function bridge() {
   handle("new", () => newDocument());
 
   // Save the text: in place, or (Save As, or untitled) where the user says.
-  // Answers { path, name }, or null if the dialog was cancelled.
+  // Answers { path, name, text } as written, or null if a question was
+  // cancelled.
   handle("save", async ({ text, as } = {}) => {
     if (!isText(text)) throw new Error("save: no text");
     const file = as || !doc.path ? await chooseSavePath(docName()) : doc.path;
     if (!file) return null;
-    await fs.writeFile(file, text, "utf8");
-    Object.assign(doc, { path: file, savedText: text, dirty: false });
+    let saved = text;
+    if (!as && file === watch.file) {
+      saved = await saveInPlace(text);
+      if (saved === null) return null;
+      doc.dirty = false;
+    } else {
+      await watch.run(() => fs.writeFile(file, text, "utf8"));
+      setDocument(file, text, text);
+    }
     remember(file);
     updateTitle();
-    return { path: file, name: path.basename(file) };
+    return { path: file, name: path.basename(file), text: saved };
+  });
+
+  ipcMain.on("disk-resolved", (event, { rev, how } = {}) => {
+    if (fromMain(event)) watch.resolve(rev, how);
+  });
+
+  ipcMain.on("check-disk", (event) => {
+    if (fromMain(event)) watch.check({ force: true });
   });
 
   ipcMain.on("dirty", (event, dirty) => {
@@ -591,6 +688,7 @@ function buildMenu() {
     { label: "Edit (Editor and Preview)", accelerator: "CmdOrCtrl+1", click: command("mode:edit") },
     { label: "Text Only", accelerator: "CmdOrCtrl+2", click: command("mode:text") },
     { label: "Preview Only", accelerator: "CmdOrCtrl+3", click: command("mode:view") },
+    { label: "Diff", accelerator: "CmdOrCtrl+4", click: command("mode:diff") },
     { type: "separator" },
     { label: "Outline", click: command("toggle:outline") },
     { label: "Minimap", click: command("toggle:minimap") },
@@ -620,7 +718,7 @@ function buildMenu() {
   const template = [
     ...(isMac ? [{ role: "appMenu" }] : []),
     { label: "File", submenu: file },
-    { role: "editMenu" },
+    policy.editMenu({ isMac }, (id) => send("command", { command: `find:${id}` })),
     { label: "View", submenu: view },
     { label: "Plugins", submenu: plugins },
     { role: "windowMenu" },
@@ -640,6 +738,25 @@ function buildMenu() {
 }
 
 // ── Lifecycle ────────────────────────────────────────────────────────────────
+
+// `make debug` (scripts/desktop-debug.mjs) watches the files, and says over
+// Node's IPC channel what to do when one changes.
+function followDebugger() {
+  if (!DEV || !process.send) return;
+  let restarting = false;
+  process.on("message", async (message) => {
+    if (message === "reload") for (const win of BrowserWindow.getAllWindows()) win.webContents.reload();
+    if (message !== "restart" || restarting) return;
+    restarting = true;
+    const ok = await confirmDiscard().catch(() => false);
+    restarting = false;
+    if (!ok || !process.connected) return;
+    process.send("restarting");
+    closing = true; // asked already
+    app.quit();
+  });
+  process.send("ready");
+}
 
 // macOS hands a document over by event — at launch before ready, and later
 // whenever one is opened from Finder or dropped on the dock icon.
@@ -679,6 +796,7 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(buildMenu());
     createWindow();
     app.on("activate", showWindow);
+    followDebugger();
   });
 
   // One document in one window, so closing it quits — on macOS too, as

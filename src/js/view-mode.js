@@ -18,42 +18,44 @@
  */
 
 /*
- * view-mode.js — the three layouts of the page, and which one a document
+ * view-mode.js — the four layouts of the page, and which one a document
  * opens in.
  *
  *   edit  the editor and the preview side by side (the split pane)
  *   text  the editor alone, the whole width: room to write
  *   view  the preview alone, the whole width: the document as it reads
+ *   diff  the editor beside another text it is compared with
  *
  * A read-only document (ViewHippo says so when it opens a file that cannot
  * be written) opens in View, whatever was last chosen. Choosing another is
  * still allowed — to look at the source — but the choice the user made for
- * writable documents is not overwritten by it.
+ * writable documents is not overwritten by it. No document opens in Diff:
+ * there is nothing to compare it with until something is chosen.
  *
  * Pure: no DOM. Runs in Node under `node --test`.
  */
 
-export const VIEW_MODES = Object.freeze(["edit", "text", "view"]);
+export const VIEW_MODES = Object.freeze(["edit", "text", "view", "diff"]);
 
 export const isViewMode = (x) => VIEW_MODES.includes(x);
 
 /** The layout a document opens in: the saved choice, or View when it is read-only. */
 export function resolveMode(saved, { readOnly = false } = {}) {
   if (readOnly) return "view";
-  return isViewMode(saved) ? saved : "edit";
+  return isViewMode(saved) && saved !== "diff" ? saved : "edit";
 }
 
 /** Which panes a layout shows. */
 export function panesOf(mode) {
-  return { editor: mode !== "view", preview: mode !== "text" };
+  return { editor: mode !== "view", preview: mode === "edit" || mode === "view", diff: mode === "diff" };
 }
 
 /**
- * The layout a key press asks for, or null: Ctrl+Alt+1/2/3 (⌘⌥1/2/3 on a
+ * The layout a key press asks for, or null: Ctrl+Alt+1/2/3/4 (⌘⌥1/2/3/4 on a
  * Mac). By the key's position (`code`), since Alt changes the character a
  * digit key types on a Mac.
  */
 export function modeForKey({ code, ctrlKey = false, metaKey = false, altKey = false, shiftKey = false }) {
   if (!altKey || shiftKey || !(ctrlKey || metaKey)) return null;
-  return { Digit1: "edit", Digit2: "text", Digit3: "view" }[code] ?? null;
+  return { Digit1: "edit", Digit2: "text", Digit3: "view", Digit4: "diff" }[code] ?? null;
 }

@@ -213,6 +213,13 @@ first release).
 - the packaging config: the six installers, no publishing, the stamped
   version, file associations, and every file `main.js` loads.
 
+**`make debug`** (`scripts/desktop-debug.mjs`) runs the shell on `src/` and
+follows the source. A change in `src/` reloads the windows, keeping unsaved
+text as ⌘R does. A change to the shell's own files restarts it on the same
+document, after the usual question about unsaved changes; a file that does
+not parse is reported, and the running app left alone. It uses the same
+profile as `make desktop` (`MARKHIPPO_USER_DATA` gives it another).
+
 **`make desktop-smoke`** (`scripts/desktop-smoke.mjs`) runs the real app
 end to end. It runs the shell on `src/` in a throwaway profile, with the
 example plugin and two broken ones installed and a document on the

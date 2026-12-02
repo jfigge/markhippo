@@ -51,13 +51,21 @@ import { Minimap } from "./minimap.js";
 import { OutlineView } from "./outline-view.js";
 import { ScrollSync } from "./scroll-sync.js";
 import { outline, sectionAt } from "./nav/outline.js";
-import { HIGHLIGHT_DELAY_MS, RENDER_DELAY_MS, STORE_DELAY_MS, debounce } from "./debounce.js";
+import { DISK_DELAY_MS, HIGHLIGHT_DELAY_MS, RENDER_DELAY_MS, STORE_DELAY_MS, debounce } from "./debounce.js";
 import { Autocomplete } from "./autocomplete.js";
 import { EditorView } from "./editor-view.js";
 import { PreviewView } from "./preview-view.js";
 import { StatusBar } from "./status-bar.js";
 import { SAMPLE } from "./sample.js";
-import { host, installHippoViewer } from "./viewhippo.js";
+import { diskHost, host, installHippoViewer } from "./viewhippo.js";
+import { DiffLayout } from "./diff-layout.js";
+import { FindBar, bindFindKeys } from "./find-bar.js";
+import { DomTarget } from "./find-dom.js";
+import { EditorTarget } from "./find-editor.js";
+import { DiskBanner } from "./disk-banner.js";
+import { DiskState } from "./disk/disk-state.js";
+import { lineMap } from "./disk/keep-place.js";
+import { mergeText } from "./disk/merge-text.js";
 import { isViewMode, modeForKey, panesOf, resolveMode } from "./view-mode.js";
 
 const STORE = {
@@ -217,12 +225,20 @@ const editor = new EditorView($("mh-source"), {
   onChange: () => {
     scheduleParse();
     scheduleRender();
-    showDirty();
-    // ViewHippo compares the text with the saved text itself.
-    host?.changed();
+    textChanged();
   },
   onCursor: (pos) => status.cursor(pos),
 });
+
+// What follows every change to the text, typed or not.
+function textChanged() {
+  showDirty();
+  // ViewHippo compares the text with the saved text itself.
+  host?.changed();
+  diff.edited();
+  find.changed();
+  diskSoon();
+}
 
 // Two speeds: the edit pane's colours follow a short pause in typing, the
 // preview a longer one. Both use the same parse — incremental, so the
@@ -327,7 +343,88 @@ function loadView() {
 }
 const view = loadView();
 const toggles = { outline: $("mh-view-outline"), minimap: $("mh-view-minimap"), sync: $("mh-view-sync") };
-const modeButtons = { edit: $("mh-mode-edit"), text: $("mh-mode-text"), view: $("mh-mode-view") };
+const modeButtons = { edit: $("mh-mode-edit"), text: $("mh-mode-text"), view: $("mh-mode-view"), diff: $("mh-mode-diff") };
+
+// ── Diff ───────────────────────────────────────────────────────────────────
+
+const diff = new DiffLayout({
+  editor,
+  root: panes,
+  highlight: (text) => mh.highlight(mh.parse(text)),
+  note: (message) => status.note(message, { warn: true }),
+  onRight: () => find.changed(),
+});
+
+// ── Find and Replace ───────────────────────────────────────────────────────
+
+const findIn = {
+  editor: new EditorTarget(editor),
+  right: new EditorTarget(diff.right),
+  preview: new DomTarget($("mh-preview"), {
+    onChange: () => {
+      if (mode === "view") find.changed();
+    },
+  }),
+};
+let diffSide = "editor"; // the Diff pane last used
+const find = new FindBar($("mh-find"), {
+  target: () => (mode === "view" ? findIn.preview : mode === "diff" ? findIn[diffSide] : findIn.editor),
+});
+for (const [side, el] of [
+  ["editor", editor.el],
+  ["right", diff.right.el],
+]) {
+  el.addEventListener("focus", () => {
+    if (diffSide === side) return;
+    diffSide = side;
+    find.retarget();
+  });
+}
+
+// The Edit menu's commands, and the keys for them: "find", "next",
+// "previous", "replace". Replacing is done where the text is.
+function findCommand(name) {
+  if (name === "replace" && mode === "view" && !editor.readOnly) setMode("edit", { remember: false });
+  find.command(name);
+}
+bindFindKeys(find, findCommand, { hosted: Boolean(shell) });
+
+// ── The open file changing on disk ─────────────────────────────────────────
+// The app around the page watches the file and owns saving; what the banner
+// offers, and does, is disk/disk-state.js's.
+
+const diskBanner = new DiskBanner($("mh-disk"), $("mh-sync"), { onAction: (id) => disk.act(id) });
+const diskBridge = diskHost();
+if (diskBridge.canCheck) diskBanner.offerSync();
+const disk = new DiskState(
+  {
+    get text() {
+      return editor.value;
+    },
+    replace: replaceFromDisk,
+    merge: mergeText,
+    show: (shown) => diskBanner.show(shown),
+    canSync: (on) => diskBanner.canSync(on),
+    compare(text) {
+      diff.openCompare(text);
+      setMode("diff");
+    },
+    compareChanged: (text) => diff.compareChanged(text),
+    compareEnded: () => diff.compareEnded(),
+  },
+  diskBridge,
+);
+const diskSoon = debounce(() => disk.edited(), DISK_DELAY_MS);
+
+// A version from disk, or a merge with it: the reader's place is kept.
+function replaceFromDisk(text) {
+  const inPreview = !panesOf(mode).editor;
+  const line = inPreview ? lineMap(editor.value, text)(sync.previewLine()) : 0;
+  editor.setValue(text, { keepPlace: true });
+  rerender();
+  if (inPreview) sync.showLine(line, panesOf(mode));
+  textChanged();
+}
 // The layout showing. Usually the one chosen (view.mode); a read-only
 // document opens in View without changing that choice.
 let mode = resolveMode(view.mode);
@@ -341,6 +438,7 @@ function showView() {
   for (const [name, button] of Object.entries(toggles)) button.setAttribute("aria-pressed", String(Boolean(view[name])));
   for (const [name, button] of Object.entries(modeButtons)) button.setAttribute("aria-pressed", String(name === mode));
   toggles.sync.disabled = mode !== "edit";
+  diff.show(mode === "diff");
 }
 
 // Change the layout, keeping the reader's place: the line at the top of the
@@ -348,7 +446,7 @@ function showView() {
 // user chose it, so it is the layout documents open in from now on.
 function setMode(next, { remember = true } = {}) {
   if (!isViewMode(next)) return;
-  if (remember) {
+  if (remember && next !== "diff") {
     view.mode = next;
     storage.set(STORE.view, JSON.stringify(view));
   }
@@ -360,6 +458,7 @@ function setMode(next, { remember = true } = {}) {
   sync.showLine(line, panesOf(mode));
   minimap.invalidate();
   showPlace();
+  find.retarget();
   host?.viewModeChanged?.(mode);
 }
 
@@ -392,9 +491,12 @@ function rerender() {
 
 function load(text, name) {
   showName(name);
+  disk.reset();
   editor.setValue(text);
   rerender();
   showDirty();
+  diff.edited();
+  find.changed();
 }
 
 function showName(name) {
@@ -456,10 +558,9 @@ function save() {
 // The desktop app's Save, in place (or, untitled or `as`, where the user
 // chooses). Answers whether it saved.
 async function saveInPlace({ as = false } = {}) {
-  const text = editor.value;
   let saved;
   try {
-    saved = await desktop.save(text, { as });
+    saved = await desktop.save(editor.value, { as });
   } catch (err) {
     status.note(`Not saved: ${err?.message ?? err}`, { warn: true });
     return false;
@@ -467,7 +568,7 @@ async function saveInPlace({ as = false } = {}) {
   if (!saved) return false;
   const moved = saved.path !== docPath;
   docPath = saved.path;
-  savedText = text;
+  savedText = saved.text;
   reportedDirty = false;
   showName(saved.name);
   showDirty();
@@ -500,8 +601,8 @@ document.addEventListener("click", (e) => {
   if (button && ACTIONS[button.dataset.action]) ACTIONS[button.dataset.action]();
 });
 
-// The layouts: Ctrl+Alt+1/2/3, ⌘⌥1/2/3 on a Mac. The desktop app's View
-// menu has them as ⌘1/2/3, and runs them itself.
+// The layouts: Ctrl+Alt+1/2/3/4, ⌘⌥1/2/3/4 on a Mac. The desktop app's View
+// menu has them as ⌘1/2/3/4, and runs them itself.
 document.addEventListener("keydown", (e) => {
   if (desktop) return;
   const next = modeForKey(e);
@@ -934,9 +1035,18 @@ const COMMANDS = {
   "mode:edit": () => setMode("edit"),
   "mode:text": () => setMode("text"),
   "mode:view": () => setMode("view"),
+  "mode:diff": () => setMode("diff"),
+  "find:find": () => findCommand("find"),
+  "find:next": () => findCommand("next"),
+  "find:previous": () => findCommand("previous"),
+  "find:replace": () => findCommand("replace"),
   "show:plugins": () => $("mh-plugins-open").click(),
   "show:themes": () => $("mh-themes-open").click(),
 };
+
+// Resolved once the first document is in the editor.
+let showedFirst;
+const shown = new Promise((resolve) => (showedFirst = resolve));
 
 // The first document: a file the app was opened with, or reopened from
 // last time; or, a reload, the one in the browser; or, as on the web, the
@@ -949,6 +1059,21 @@ async function startDesktop() {
     reportedDirty = null;
     load(doc.text, doc.name);
     editor.focus();
+  });
+  // The file changing on disk, and Save's questions about that.
+  desktop.onDisk?.(async (method, message) => {
+    // What it says is about the document, which has to be here first.
+    await shown;
+    if (method === "diskChanged") return disk.diskChanged(message);
+    if (method === "checkMerge") return disk.checkMerge(message);
+    if (method === "applyMerge") return disk.applyMerge(message);
+    if (method === "text") return editor.value;
+    // The saved text moved on: a change was settled, or that was undone.
+    if (method === "base") {
+      savedText = message;
+      showDirty();
+    }
+    return null;
   });
   desktop.onCommand((command) => {
     if (command.startsWith("export:")) return runExport(command.slice(7));
@@ -989,6 +1114,7 @@ $("mh-filename").textContent = filename;
 editor.setValue(desktop ? await startDesktop() : hosted ? "" : (storage.get(STORE.document) ?? SAMPLE));
 render();
 showDirty();
+showedFirst();
 
 // The API ViewHippo drives the page through. Harmless anywhere else: in a
 // browser tab, or MarkHippo's own desktop app, nothing calls it.
@@ -1013,6 +1139,8 @@ installHippoViewer({
     setReadOnly(on);
     if (on) setMode("view", { remember: false });
   },
+  findCommand,
+  disk,
 });
 // Leaving, or hidden (and perhaps never shown again): keep what is there.
 const keep = () => {

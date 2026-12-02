@@ -2,6 +2,14 @@
 
 One line per commit, newest first.
 
+## Unreleased
+
+- Find, Find Next, Find Previous and Replace, in the Edit menu of the desktop app and of ViewHippo: match case, regular expressions
+- `make debug`: the desktop app, reloading as files change
+- Diff layout: the document beside another text, with what differs marked
+- A file changed on disk is noticed, in the desktop app and ViewHippo: Reload, Merge or Compare, with Undo and Sync
+- The desktop app no longer shows a file with Windows line ends as changed when it opens
+
 ## 1.0.0 — 2026-11-30
 
 - Version 1.0.0, and this changelog

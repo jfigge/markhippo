@@ -34,8 +34,24 @@ contextBridge.exposeInMainWorld("markhippoDesktop", {
   open: (file) => ipcRenderer.invoke("open", typeof file === "string" ? file : null),
   newDocument: () => ipcRenderer.invoke("new"),
   // Save the text in place, or where the user chooses (`as`, or untitled):
-  // { path, name }, or null if cancelled.
+  // { path, name, text } as written, or null if cancelled.
   save: (text, { as = false } = {}) => ipcRenderer.invoke("save", { text, as: Boolean(as) }),
+  // The open file changed on disk: how a change the shell told of (its
+  // number) was settled — see src/js/disk/disk-state.js — and to look again.
+  diskResolved: (rev, how) => ipcRenderer.send("disk-resolved", { rev, how }),
+  checkDisk: () => ipcRenderer.send("check-disk"),
+  // What the shell says, or asks (Save does), about that: `fn(method,
+  // message)`, whose answer goes back.
+  onDisk: (fn) =>
+    ipcRenderer.on("disk", async (_event, { method, message, id }) => {
+      let result = null;
+      try {
+        result = (await fn(method, message)) ?? null;
+      } catch (err) {
+        console.error(`MarkHippo: ${method} failed:`, err);
+      }
+      if (id) ipcRenderer.invoke("reply", id, result);
+    }),
   setDirty: (dirty) => ipcRenderer.send("dirty", Boolean(dirty)),
   // An export, saved where the user chooses: its path, or null.
   saveExport: (name, data) => ipcRenderer.invoke("save-export", { name, data }),

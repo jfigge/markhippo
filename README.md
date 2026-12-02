@@ -81,6 +81,7 @@ use):
 
 ```sh
 make desktop        # run the shell on src/; ⌘R reloads an edit
+make debug          # the same, reloading as files change
 make desktop-smoke  # drive it end to end in a throwaway profile
 make desktop-pack   # an unsigned app for this machine
 make dist-mac       # the .dmgs, signed and notarized when release.env says how

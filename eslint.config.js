@@ -48,6 +48,9 @@ export default [
       "src/js/render/**/*.js",
       "src/js/plugins/**/*.js",
       "src/js/debounce.js",
+      "src/js/diff/**/*.js",
+      "src/js/disk/**/*.js",
+      "src/js/find/**/*.js",
       "examples/plugins/**/*.js",
     ],
     languageOptions: {

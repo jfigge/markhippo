@@ -31,6 +31,7 @@
  */
 
 import { SourceHighlight } from "./source-highlight.js";
+import { lineMap, offsetMap } from "./disk/keep-place.js";
 import { lineStartAt } from "./highlight/lines.js";
 
 const INDENT = "  ";
@@ -167,13 +168,38 @@ export class EditorView {
 
   // Replace the whole text (opening a file, say). Moves the cursor to the
   // top and does NOT fire onChange: the caller knows what it set.
-  setValue(text) {
+  setValue(text, { keepPlace = false } = {}) {
     this.autocomplete?.close();
+    if (keepPlace) {
+      this.setValueInPlace(text);
+      return;
+    }
     this.el.value = text;
     this.hl.reset(this.el.value);
     this.el.setSelectionRange(0, 0);
     this.scroller.scrollTop = 0;
     this.reportCursor();
+  }
+
+  // The text replaced by a version of itself (the file changed on disk): the
+  // caret and the line at the top stay on the same text.
+  setValueInPlace(text) {
+    const before = this.value;
+    const { selectionStart, selectionEnd } = this.el;
+    const line = this.lineAt(this.scroller.scrollTop);
+    const into = this.scroller.scrollTop - this.lineTop(line);
+    const offset = offsetMap(before, text);
+    const to = lineMap(before, text)(line);
+    // The caret is not being moved by the user: it is not to be scrolled to.
+    this.quiet = true;
+    this.el.value = text;
+    this.hl.reset(this.el.value);
+    this.el.setSelectionRange(offset(selectionStart), offset(selectionEnd));
+    this.lastCaret = [this.el.selectionStart, this.el.selectionEnd];
+    this.lastText = this.el.value;
+    this.scroller.scrollTop = this.lineTop(to) + into;
+    this.reportCursor();
+    setTimeout(() => (this.quiet = false), 0);
   }
 
   focus() {

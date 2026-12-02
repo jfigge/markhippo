@@ -76,7 +76,7 @@ UNSIGNED_ENV := env $(foreach v,$(filter-out CSC_IDENTITY_AUTO_DISCOVERY,$(RELEA
 .DEFAULT_GOAL := help
 
 .PHONY: help install serve test lint validate check dist clean spec-report entities gfm-fixtures vendor site preview-site \
-        desktop desktop-setup desktop-pack desktop-smoke dist-mac dist-linux dist-win icons sync-mac
+        desktop debug desktop-setup desktop-pack desktop-smoke dist-mac dist-linux dist-win icons sync-mac
 
 # Third-party code the app ships, in src/vendor/ (see NOTICE), loaded only
 # when a document needs it. `make vendor` refreshes it from npm.
@@ -110,6 +110,7 @@ help:
 	@echo ""
 	@echo "  Desktop (Electron):"
 	@echo "    desktop       Run the desktop shell on src/ (no packaging)"
+	@echo "    debug         The same, reloading (or restarting) as files change"
 	@echo "    desktop-smoke Drive the desktop app through its file, image, plugin"
 	@echo "                  and export paths, in a throwaway profile"
 	@echo "    desktop-pack  Unsigned app for this machine, no installer (smoke test)"
@@ -215,6 +216,11 @@ electron/node_modules: electron/package.json electron/package-lock.json
 # up an edit to the app. DevTools are in the View menu in this mode only.
 desktop: electron/node_modules
 	cd "$(ELECTRON_DIR)" && MARKHIPPO_WEB_DIR="$(SRC_DIR)" npx electron .
+
+# The same, following the source: the page reloads when src/ changes, and the
+# shell restarts when electron/ does. See scripts/desktop-debug.mjs.
+debug: electron/node_modules
+	node scripts/desktop-debug.mjs
 
 # The desktop app driven end to end, as a user would but without dialogs: a
 # throwaway profile and folder, the example plugin installed, a document
