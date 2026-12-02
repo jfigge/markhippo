@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="How to use MarkHippo, the markdown viewer and editor with its own CommonMark parser.">
+  <meta name="description" content="How to use Mark Hippo, the markdown viewer and editor with its own CommonMark parser.">
   <meta name="color-scheme" content="light dark">
-  <title>MarkHippo — User guide</title>
+  <title>Mark Hippo — User guide</title>
   <link rel="canonical" href="https://hippoherd.com/markhippo/docs/">
   <link rel="icon" type="image/svg+xml" href="../img/markhippo.svg">
   <link rel="stylesheet" href="../css/app.css">
@@ -16,9 +16,9 @@
 <body class="mh-guide-page">
 
 <header class="mh-header">
-  <a class="mh-brand" href="../" title="Open MarkHippo">
+  <a class="mh-brand" href="../" title="Open Mark Hippo">
     <img class="mh-logo" src="../img/markhippo.svg" width="28" height="28" alt="">
-    <span class="mh-name">MarkHippo</span>
+    <span class="mh-name">Mark Hippo</span>
   </a>
   <span class="mh-guide-crumb">User guide</span>
   <div class="mh-header-actions">
@@ -27,8 +27,8 @@
 </header>
 
 <main class="mh-guide">
-  <h1>MarkHippo user guide</h1>
-  <p class="mh-guide-lead">MarkHippo is a markdown viewer and editor. You write markdown on the left and the rendered document appears on the right. It reads markdown with its own parser, which covers all of <a href="https://spec.commonmark.org/0.31.2/">CommonMark 0.31.2</a> and passes every one of the specification's 652 examples.</p>
+  <h1>Mark Hippo user guide</h1>
+  <p class="mh-guide-lead">Mark Hippo is a markdown viewer and editor. You write markdown on the left and the rendered document appears on the right. It reads markdown with its own parser, which covers all of <a href="https://spec.commonmark.org/0.31.2/">CommonMark 0.31.2</a> and passes every one of the specification's 652 examples.</p>
 
   <nav class="mh-guide-toc" aria-label="Contents">
     <ol>
@@ -53,7 +53,7 @@
   <h2 id="editing">Writing and the preview</h2>
   <p>Type in the left pane. The source is coloured as you go: headings, emphasis, links, code, quotes and list markers each get their own colour, and the markup characters themselves (<code>**</code>, <code>[ ]</code>, backticks) are dimmed. The colours catch up a moment after you pause; the preview a second after you stop typing. Neither runs on every keystroke, so both stay quick even on long documents, and in a long document only the blocks around your edit are parsed again.</p>
   <p>The colours and the preview both show exactly what the parser understood. A <code>#</code> turns heading-coloured the moment it makes a heading, and if you leave a <code>```</code> code fence unclosed, everything below it turns into code, in the editor as well as the preview. That makes a missing fence easy to spot.</p>
-  <p>Code in a fenced block is coloured for its language, named after the opening fence (<code>```python</code>). MarkHippo knows JavaScript, TypeScript, JSON, YAML, Python, HTML and XML, CSS, shell, SQL, C, C++, C#, Java, Kotlin, Go, Rust, Swift, INI and TOML, Dockerfiles and diffs, and the usual short names for them (<code>js</code>, <code>py</code>, <code>yml</code>, <code>sh</code>…).</p>
+  <p>Code in a fenced block is coloured for its language, named after the opening fence (<code>```python</code>). Mark Hippo knows JavaScript, TypeScript, JSON, YAML, Python, HTML and XML, CSS, shell, SQL, C, C++, C#, Java, Kotlin, Go, Rust, Swift, INI and TOML, Dockerfiles and diffs, and the usual short names for them (<code>js</code>, <code>py</code>, <code>yml</code>, <code>sh</code>…).</p>
   <p>Drag the bar between the panes to resize them. You can also focus the bar and use the arrow keys. On a narrow screen the preview sits below the source.</p>
   <p id="layouts">Four buttons in the status bar switch the layout:</p>
   <ul>
@@ -62,17 +62,17 @@
     <li><strong>View</strong> shows the preview alone, the whole width: the document as it reads.</li>
     <li><strong>Diff</strong> shows the editor beside another text to compare it with: paste or type it, or <strong>Load…</strong> a file. Lines that differ are coloured, and the words that differ in them more strongly. The panes scroll together, and the arrows (<kbd>Alt</kbd>+<kbd>↑</kbd> and <kbd>↓</kbd>) step through the differences. Both panes can be edited; only the left one is your document.</li>
   </ul>
-  <p>Switching keeps your place: what was at the top of the pane you were reading is at the top of the one you switch to. MarkHippo remembers the layout you chose and opens in it next time (but never in Diff). The keys are <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>1</kbd> to <kbd>4</kbd> on a Mac); in ViewHippo they are also in the <strong>View</strong> menu, as <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>.</p>
-  <p>In ViewHippo, a file you are not allowed to change opens in View, and the status bar says <strong>Read-only</strong>. You can still switch to Edit or Text to read and copy its markdown, but not change it; Save As makes a copy you can edit.</p>
+  <p>Switching keeps your place: what was at the top of the pane you were reading is at the top of the one you switch to. Mark Hippo remembers the layout you chose and opens in it next time (but never in Diff). The keys are <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>1</kbd> to <kbd>4</kbd> on a Mac); in View Hippo they are also in the <strong>View</strong> menu, as <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>.</p>
+  <p>In View Hippo, a file you are not allowed to change opens in View, and the status bar says <strong>Read-only</strong>. You can still switch to Edit or Text to read and copy its markdown, but not change it; Save As makes a copy you can edit.</p>
   <p>The status bar shows how long the last parse took and whether the whole document or only part of it was parsed. It also shows the document's size and the cursor's line and column.</p>
   <p>The mode button in the header switches between System (follow the operating system), Light and Dark.</p>
 
   <h2 id="suggest">Suggestions as you type</h2>
-  <p>You don't need to remember markdown's syntax: MarkHippo offers it where it fits, in a list right at the cursor.</p>
+  <p>You don't need to remember markdown's syntax: Mark Hippo offers it where it fits, in a list right at the cursor.</p>
   <ul>
     <li><strong>Type <kbd>/</kbd> at the start of a line</strong> for headings, lists, quotes, code blocks, dividers and more. This works inside a quote or a list item too.</li>
     <li><strong>Type <kbd>/</kbd> at the start of a word</strong> in the middle of a line for links, images, bold, italic, inline code and the like.</li>
-    <li><strong>Start a code fence</strong> (<code>```</code>) for the languages MarkHippo can colour.</li>
+    <li><strong>Start a code fence</strong> (<code>```</code>) for the languages Mark Hippo can colour.</li>
     <li><strong>Type <code>][</code></strong> after a link's text for the reference labels your document defines.</li>
     <li><strong>Press <kbd>Ctrl</kbd>+<kbd>Space</kbd></strong> (or <kbd>Alt</kbd>+<kbd>/</kbd>, <kbd>⌥</kbd>+<kbd>/</kbd> on a Mac, where Ctrl+Space usually switches keyboard language) anywhere to ask. With text selected, the suggestion wraps it: select a word, press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and choose Bold.</li>
   </ul>
@@ -86,10 +86,10 @@
     <li><strong>Outline</strong> shows the document's headings in a panel on the left. Choose one to jump there in both panes. The section you're looking at is highlighted.</li>
     <li><strong>Minimap</strong> shows the whole document in miniature beside the editor, in the editor's colours, with the part in view marked. Click or drag on it to go somewhere.</li>
   </ul>
-  <p>Headings get ids in the preview, so you can link to them: <code>[see below](#getting-started)</code> for a heading "Getting started". Type <code>](#</code> and MarkHippo suggests the headings your document has.</p>
+  <p>Headings get ids in the preview, so you can link to them: <code>[see below](#getting-started)</code> for a heading "Getting started". Type <code>](#</code> and Mark Hippo suggests the headings your document has.</p>
 
   <h2 id="themes">Themes</h2>
-  <p><strong>Themes</strong> in the header opens the palettes. Each palette has a light and a dark version, and the mode (System, Light or Dark, in the dialog or the header button) picks between them. MarkHippo comes with Hippo, Catppuccin, Grey (the same greys as Rest Hippo) and High contrast. Choosing one applies it straight away.</p>
+  <p><strong>Themes</strong> in the header opens the palettes. Each palette has a light and a dark version, and the mode (System, Light or Dark, in the dialog or the header button) picks between them. Mark Hippo comes with Hippo, Catppuccin, Grey (the same greys as Rest Hippo) and High contrast. Choosing one applies it straight away.</p>
   <p>To make your own, choose a palette and press <strong>Duplicate</strong>, or <strong>New</strong> to start from Hippo. Rename it and change any colour, in the Light and Dark tabs, with the colour picker or by typing a hex value. The page shows the tab you're editing as you go, and your theme is saved as you edit it. Built-in palettes can't be changed, only copied.</p>
   <p>Beside each text colour is its contrast against the background it's read on. WCAG AA asks for 4.5:1; anything below that is shown in red. Every built-in palette meets it.</p>
   <p><strong>Export</strong> saves a theme as a <code>.markhippo-theme.json</code> file to keep or share, and <strong>Import…</strong> adds one, including Rest Hippo's theme files. Your themes live in this browser, like your document.</p>
@@ -112,7 +112,7 @@
     <li><strong>Save</strong> downloads the markdown under the file name shown in the header.</li>
     <li><strong>New</strong> starts an empty document.</li>
   </ul>
-  <p>Your document is kept in this browser and is still there the next time you open MarkHippo. Clearing the site's data removes it. Browsers keep only a few megabytes for a site, so if a document with many pictures grows too big to keep, the status bar says so: save it to keep a copy.</p>
+  <p>Your document is kept in this browser and is still there the next time you open Mark Hippo. Clearing the site's data removes it. Browsers keep only a few megabytes for a site, so if a document with many pictures grows too big to keep, the status bar says so: save it to keep a copy.</p>
   <p><strong>Export</strong> turns the rendered document into something else:</p>
   <ul>
     <li><strong>Print or save as PDF…</strong> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd>) prints the document alone, without the editor. To make a PDF, choose Save as PDF in the print dialog.</li>
@@ -124,7 +124,7 @@
   <p>Exports are always in your palette's light colours, as on paper, whatever the mode. Math and diagrams are drawn in the HTML page, the print and the copy; in RTF and plain text, math is its LaTeX and a diagram its Mermaid source.</p>
 
   <h2 id="desktop">The desktop app</h2>
-  <p>MarkHippo is also a desktop app for macOS, Windows and Linux; its installers go on <a href="https://hippoherd.com/markhippo/about/">its page on Hippo Herd</a> with its first release. It is this same page, in a window of its own, and it adds what a browser cannot do:</p>
+  <p>Mark Hippo is also a desktop app for macOS, Windows and Linux; its installers go on <a href="https://hippoherd.com/markhippo/about/">its page on Hippo Herd</a> with its first release. It is this same page, in a window of its own, and it adds what a browser cannot do:</p>
   <ul>
     <li><strong>Files.</strong> Open a <code>.md</code> file by double-clicking it, by dropping it on the window or the app's icon, or with <strong>File → Open…</strong>. <strong>Save</strong> writes it back in place, and <strong>Save As…</strong> makes a copy. The title bar shows when there are unsaved changes, and the app asks before closing or opening another document over them. The document you had open is opened again next time.</li>
     <li><strong>Pictures beside the document.</strong> Once a document is saved, pasted or dropped pictures go in an <code>assets</code> folder beside it (see <a href="#images">Images</a>). Pictures a document already links to by a path, such as <code>images/diagram.png</code>, show in the preview too.</li>
@@ -135,7 +135,7 @@
   <p>The desktop app makes no network requests except for pictures a document shows from the web. Links open in your browser.</p>
 
   <h2 id="find">Find and replace</h2>
-  <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>F</kbd> opens a bar at the bottom of the page (in the desktop app and ViewHippo these are in the <strong>Edit</strong> menu). It finds as you type, starting from the cursor, marks every match, and says which one you are at. It searches the markdown; in the View layout, the document as it reads; in Diff, whichever pane you last used.</p>
+  <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>F</kbd> opens a bar at the bottom of the page (in the desktop app and View Hippo these are in the <strong>Edit</strong> menu). It finds as you type, starting from the cursor, marks every match, and says which one you are at. It searches the markdown; in the View layout, the document as it reads; in Diff, whichever pane you last used.</p>
   <ul>
     <li>The arrows, or <kbd>Enter</kbd> and <kbd>Shift</kbd>+<kbd>Enter</kbd>, go to the next and previous match, round the ends. Find Next and Find Previous work with the bar closed too.</li>
     <li><strong>Cc</strong> matches case. Off, <code>note</code> also finds <code>Note</code>.</li>
@@ -145,7 +145,7 @@
   <p><strong>Replace</strong> (<kbd>Ctrl</kbd>+<kbd>H</kbd>, or <kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>F</kbd> on a Mac, or the arrow at the left of the bar) adds a second row: <strong>Replace</strong> changes the selected match and goes to the next, <strong>Replace All</strong> changes every one, which Undo takes back in one step. From the View layout it switches to Edit. With <strong>.*</strong>, the replacement can use <code>$1</code> and so on for the groups, <code>$&lt;name&gt;</code> for a named one, <code>$&amp;</code> for the match, <code>$$</code> for a dollar, and <code>\n</code> and <code>\t</code>.</p>
 
   <h2 id="disk">When the file changes on disk</h2>
-  <p>In the desktop app and in ViewHippo, a file you have open is watched. If another program changes it, a notice appears above the document. Nothing changes until you choose:</p>
+  <p>In the desktop app and in View Hippo, a file you have open is watched. If another program changes it, a notice appears above the document. Nothing changes until you choose:</p>
   <ul>
     <li>With no unsaved changes: <strong>Reload</strong> shows the version on disk, keeping your place; <strong>Ignore</strong> leaves things as they are.</li>
     <li>With unsaved changes elsewhere in the document: <strong>Merge</strong> brings the changes on disk into your text, which is then not saved until you save it; <strong>Use Disk</strong> replaces your text; <strong>Keep Mine</strong> keeps it as it is.</li>
@@ -197,16 +197,16 @@
     <li><strong>Math</strong>: LaTeX between dollars, <code>$x^2$</code> inline or <code>$$</code> on lines of their own around a display equation (or a <code>```math</code> block).</li>
     <li><strong>Diagrams</strong>: a <code>```mermaid</code> block becomes a flowchart, sequence diagram, Gantt chart, pie and more, drawn by <a href="https://mermaid.js.org/">Mermaid</a>.</li>
   </ul>
-  <p>Math and diagrams are drawn by libraries MarkHippo carries with it, loaded only when a document needs them, so they work offline too.</p>
+  <p>Math and diagrams are drawn by libraries Mark Hippo carries with it, loaded only when a document needs them, so they work offline too.</p>
 
   <h2 id="privacy">Privacy and safety</h2>
-  <p>MarkHippo runs entirely in your browser. Documents are never uploaded and nothing is tracked, and pictures you paste go into the document, not to a server. The only requests the preview makes are for images that your document links to.</p>
+  <p>Mark Hippo runs entirely in your browser. Documents are never uploaded and nothing is tracked, and pictures you paste go into the document, not to a server. The only requests the preview makes are for images that your document links to.</p>
   <p>Markdown can contain raw HTML, and a document can come from anywhere. So scripts and event handlers in a document never run, links that would run script (<code>javascript:</code> and the like) are disabled, HTML that could take over the page (a redirect, a form, a different base address for links) is left out of the preview, and every link in the preview opens in a new tab so the editor is never replaced. An exported HTML page carries the same protection with it: nothing in it can run, wherever it is opened.</p>
 
   <h2 id="plugins">Under the hood: one parser, plugins</h2>
-  <p>MarkHippo does not use an off-the-shelf markdown library. Its parser builds a tree of the document in which every block and inline element records exactly where it sits in the source, down to the line and column. The preview is one consumer of that tree. Syntax highlighting in the editor, autocomplete, the outline, the minimap and synced scrolling all read the same tree, so every feature agrees on what the document says. The exports start from the preview's HTML, so anything a plugin can show, it can also export.</p>
-  <p>The core of MarkHippo knows no markdown at all. It only knows how to host plugins. CommonMark itself is a plugin, written against the same interface that any other plugin uses: a plugin can add block types, inline syntax, how they are coloured in the editor, renderers for fenced code, programming languages to colour, and the suggestions in the list at the cursor. The <a href="https://github.com/jfigge/markhippo/blob/main/docs/features/00-overview.md">developer overview</a> describes the interface, and <a href="#your-plugins">your own plugins</a> use it too.</p>
-  <p>The <strong>Plugins</strong> button in the header lists the plugins MarkHippo is running. CommonMark is required; the others can be switched off, and MarkHippo remembers your choice. On the web, MarkHippo runs only the plugins bundled with it; the desktop app also loads your own.</p>
+  <p>Mark Hippo does not use an off-the-shelf markdown library. Its parser builds a tree of the document in which every block and inline element records exactly where it sits in the source, down to the line and column. The preview is one consumer of that tree. Syntax highlighting in the editor, autocomplete, the outline, the minimap and synced scrolling all read the same tree, so every feature agrees on what the document says. The exports start from the preview's HTML, so anything a plugin can show, it can also export.</p>
+  <p>The core of Mark Hippo knows no markdown at all. It only knows how to host plugins. CommonMark itself is a plugin, written against the same interface that any other plugin uses: a plugin can add block types, inline syntax, how they are coloured in the editor, renderers for fenced code, programming languages to colour, and the suggestions in the list at the cursor. The <a href="https://github.com/jfigge/markhippo/blob/main/docs/features/00-overview.md">developer overview</a> describes the interface, and <a href="#your-plugins">your own plugins</a> use it too.</p>
+  <p>The <strong>Plugins</strong> button in the header lists the plugins Mark Hippo is running. CommonMark is required; the others can be switched off, and Mark Hippo remembers your choice. On the web, Mark Hippo runs only the plugins bundled with it; the desktop app also loads your own.</p>
 
   <h2 id="your-plugins">Your own plugins</h2>
   <p>The desktop app loads plugins from a folder of your own, so you can add syntax, colours for a language, suggestions or palettes. A plugin is one JavaScript file, or a folder with an <code>index.js</code> in it.</p>

@@ -22,20 +22,20 @@
  * tour that doubles as a check that every CommonMark construct renders.
  */
 
-export const SAMPLE = `# Welcome to MarkHippo
+export const SAMPLE = `# Welcome to Mark Hippo
 
 Write **markdown** on the left and see it rendered on the right. The source
 is coloured by the same parser as the preview, so you see what it understood
 as you type; the preview catches up a moment after you stop.
 
-MarkHippo reads markdown with *its own* parser — every construct of
+Mark Hippo reads markdown with *its own* parser — every construct of
 [CommonMark](https://commonmark.org/), and nothing you write leaves this
 machine. Open a \`.md\` file with **Open…**, or drop one on the page.
 
 ## Things to try
 
 Type \`/\` at the start of a line for headings, lists, quotes and code
-blocks, or press Ctrl+Space (Alt+/ on a Mac) anywhere: MarkHippo suggests what fits there.
+blocks, or press Ctrl+Space (Alt+/ on a Mac) anywhere: Mark Hippo suggests what fits there.
 
 - Lists, which can be
   1. ordered,

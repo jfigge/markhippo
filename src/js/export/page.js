@@ -41,7 +41,7 @@ export function htmlPage({ title, body, css = "" }) {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="MarkHippo">
+<meta name="generator" content="Mark Hippo">
 <title>${escapeHtml(title || "Untitled")}</title>
 <style>
 ${style}

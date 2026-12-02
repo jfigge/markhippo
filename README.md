@@ -1,10 +1,10 @@
-# MarkHippo
+# Mark Hippo
 
 The discoverable, extensible, developer-friendly markdown editor, from the
 [Hippo Herd](https://hippoherd.com/).
 
 You write markdown on the left and see it rendered live on the right. The
-markdown is read by MarkHippo's **own parser**, not an off-the-shelf
+markdown is read by Mark Hippo's **own parser**, not an off-the-shelf
 library:
 
 - It covers all of CommonMark 0.31.2. All 652 spec examples pass, byte for
@@ -89,7 +89,7 @@ make dist-mac       # the .dmgs, signed and notarized when release.env says how
 
 Pushing `main` with a new `version` in `package.json` builds, signs and
 publishes the six installers as a GitHub Release
-(`.github/workflows/release.yml`, JsonHippo's workflow; its header lists
+(`.github/workflows/release.yml`, Json Hippo's workflow; its header lists
 the secrets it needs).
 
 ## License

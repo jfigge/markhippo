@@ -1,8 +1,8 @@
-# Writing a MarkHippo plugin
+# Writing a Mark Hippo plugin
 
-Everything MarkHippo understands comes from a plugin, CommonMark included,
+Everything Mark Hippo understands comes from a plugin, CommonMark included,
 and every bundled plugin uses the same interface as yours will. In the
-desktop app, and in [ViewHippo](https://hippoherd.com/viewhippo/), you can
+desktop app, and in [View Hippo](https://hippoherd.com/viewhippo/), you can
 add your own.
 
 This guide works through a complete example,
@@ -14,34 +14,34 @@ every part of it.
 
 ## Installing a plugin
 
-A plugin is installed the same way in MarkHippo's own desktop app and in
-ViewHippo, the herd's desktop app that hosts MarkHippo beside JsonHippo and
-YamlHippo. Only the way to the plugins folder differs.
+A plugin is installed the same way in Mark Hippo's own desktop app and in
+View Hippo, the herd's desktop app that hosts Mark Hippo beside Json Hippo and
+Yaml Hippo. Only the way to the plugins folder differs.
 
 1. Open the plugins folder:
-   - in MarkHippo's desktop app, choose **Plugins → Open Plugins Folder**;
-   - in ViewHippo, with a Markdown document open, click **Plugins** in
-     MarkHippo's toolbar, then **Open plugins folder**.
+   - in Mark Hippo's desktop app, choose **Plugins → Open Plugins Folder**;
+   - in View Hippo, with a Markdown document open, click **Plugins** in
+     Mark Hippo's toolbar, then **Open plugins folder**.
 2. Put the plugin in that folder:
    - a single `.js` (or `.mjs`) file, or
    - a folder with an `index.js` (or `index.mjs`), which can import its own
      files and carry stylesheets, data, fonts and images.
-3. Reload the plugins: **Plugins → Reload Plugins** in MarkHippo's desktop
-   app, or **Reload plugins** in the same Plugins dialog in ViewHippo, which
+3. Reload the plugins: **Plugins → Reload Plugins** in Mark Hippo's desktop
+   app, or **Reload plugins** in the same Plugins dialog in View Hippo, which
    keeps the document open, unsaved changes included.
 
-**Plugins → Show Plugins…** (in ViewHippo, the toolbar's **Plugins**) lists
+**Plugins → Show Plugins…** (in View Hippo, the toolbar's **Plugins**) lists
 your plugins with a *Yours* badge, beside the bundled ones.
 
 - You can switch a plugin off there, like any other.
 - A plugin that fails to load, or throws while setting up, is listed with
-  the reason and left out. The rest of MarkHippo carries on without it.
+  the reason and left out. The rest of Mark Hippo carries on without it.
 
-Each app keeps its plugins in its own data folder. ViewHippo gives each of
-its viewers a folder of its own, so MarkHippo's is a `markhippo` folder
-inside ViewHippo's:
+Each app keeps its plugins in its own data folder. View Hippo gives each of
+its viewers a folder of its own, so Mark Hippo's is a `markhippo` folder
+inside View Hippo's:
 
-| System | MarkHippo's desktop app | ViewHippo |
+| System | Mark Hippo's desktop app | View Hippo |
 |---|---|---|
 | macOS | `~/Library/Application Support/MarkHippo/plugins/` | `~/Library/Application Support/ViewHippo/plugins/markhippo/` |
 | Windows | `%APPDATA%\MarkHippo\plugins\` | `%APPDATA%\ViewHippo\plugins\markhippo\` |
@@ -49,10 +49,10 @@ inside ViewHippo's:
 
 The two folders are separate: a plugin installed in one app is not seen by
 the other. To use it in both, copy it into both. It needs no changes —
-ViewHippo finds plugins the same way and serves a plugin the same kinds of
+View Hippo finds plugins the same way and serves a plugin the same kinds of
 file (`.js`, `.mjs`, `.css`, `.json`, `.woff`, `.woff2`, and `.png`, `.jpg`,
 `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp`, `.svg`, `.ico` images) from
-ViewHippo 0.1.1 on.
+View Hippo 0.1.1 on.
 
 The web app at hippoherd.com runs only the bundled plugins. A web page
 cannot load code from your disk.
@@ -73,8 +73,8 @@ export default {
 };
 ```
 
-`setup` runs once, as MarkHippo starts, with the plugin API. Everything the
-plugin does, it registers there. MarkHippo then calls the registered
+`setup` runs once, as Mark Hippo starts, with the plugin API. Everything the
+plugin does, it registers there. Mark Hippo then calls the registered
 functions as it parses, renders, colours and suggests.
 
 ## The example, step by step
@@ -185,7 +185,7 @@ ready to type over.
 
 ## Importing
 
-A plugin can import MarkHippo's own modules by their absolute path in the
+A plugin can import Mark Hippo's own modules by their absolute path in the
 app. For example, this gives a language plugin the tokenizer the bundled
 languages use:
 
@@ -202,7 +202,7 @@ has:
 
 - **No Node and no file system.** The desktop app's page is sandboxed.
 - **No network**, except the images a document shows. The app cancels every
-  other request, the page's and plugins' alike. ViewHippo is stricter: it
+  other request, the page's and plugins' alike. View Hippo is stricter: it
   cancels every request, so a document's web images do not load there
   either.
 - **No running in exports.** A document's exported HTML carries a policy

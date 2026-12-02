@@ -217,6 +217,7 @@ body {
 }
 
 .mh-name {
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 650;
 }

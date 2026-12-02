@@ -68,7 +68,7 @@ export function createHippoViewer(app) {
     /** Markdown is all MarkHippo writes here, and any text is markdown. */
     exportAs(format) {
       if (!FORMATS.writes.includes(format)) {
-        throw new Error(`MarkHippo can't export ${format} here: use its Export menu for HTML, PDF and the rest.`);
+        throw new Error(`Mark Hippo can't export ${format} here: use its Export menu for HTML, PDF and the rest.`);
       }
       return { text: app.text, dropped: [] };
     },

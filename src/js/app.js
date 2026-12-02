@@ -704,7 +704,7 @@ async function addImages(files, at) {
         try {
           beside = await saveBeside(file);
         } catch (err) {
-          console.warn("MarkHippo: the picture could not be saved beside the document:", err);
+          console.warn("Mark Hippo: the picture could not be saved beside the document:", err);
         }
       }
       image = beside ? { path: beside } : await importImage(file);
@@ -825,7 +825,7 @@ const EXPORTS = {
 // only there.
 function runExport(kind) {
   const failed = (err) => {
-    console.warn("MarkHippo: export failed:", err);
+    console.warn("Mark Hippo: export failed:", err);
     status.note(`That did not work: ${err?.message ?? err}`, { warn: true });
   };
   try {

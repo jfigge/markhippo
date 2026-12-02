@@ -9,16 +9,16 @@
        as a document's images do. Inline styles are allowed because Mermaid's
        diagrams are styled that way; the preview strips style attributes and
        <style> elements from a document's raw HTML (js/preview-view.js), so
-       only MarkHippo's own code uses them. -->
+       only Mark Hippo's own code uses them. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A markdown viewer and editor with live preview, built on its own CommonMark parser. Free, in the browser, nothing uploaded.">
   <meta name="color-scheme" content="light dark">
-  <title>MarkHippo — markdown viewer and editor</title>
+  <title>Mark Hippo — markdown viewer and editor</title>
   <link rel="canonical" href="https://hippoherd.com/markhippo/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hippo Herd">
-  <meta property="og:title" content="MarkHippo — the discoverable, extensible markdown editor">
+  <meta property="og:title" content="Mark Hippo — the discoverable, extensible markdown editor">
   <meta property="og:description" content="Write markdown on the left, see it rendered on the right. Its own CommonMark parser; nothing is uploaded.">
   <meta property="og:url" content="https://hippoherd.com/markhippo/">
   <meta name="twitter:card" content="summary">
@@ -53,9 +53,9 @@
 </svg>
 
 <header class="mh-header">
-  <button type="button" class="mh-brand" id="mh-about-open" aria-haspopup="dialog" title="About MarkHippo">
+  <button type="button" class="mh-brand" id="mh-about-open" aria-haspopup="dialog" title="About Mark Hippo">
     <img class="mh-logo" src="img/markhippo.svg" width="28" height="28" alt="">
-    <span class="mh-name">MarkHippo</span>
+    <span class="mh-name">Mark Hippo</span>
   </button>
   <div class="mh-file" role="toolbar" aria-label="File">
     <button type="button" class="mh-btn" data-action="new" title="Start a new, empty document">
@@ -91,7 +91,7 @@
     <span class="mh-filename" id="mh-filename" title="The document's file name">untitled.md</span>
   </div>
   <div class="mh-header-actions">
-    <button type="button" class="mh-btn mh-btn--ghost" id="mh-plugins-open" aria-haspopup="dialog" title="The plugins MarkHippo is running">
+    <button type="button" class="mh-btn mh-btn--ghost" id="mh-plugins-open" aria-haspopup="dialog" title="The plugins Mark Hippo is running">
       <svg class="mh-icon" aria-hidden="true"><use href="#mh-i-plugin"/></svg><span>Plugins</span>
     </button>
     <a class="mh-btn mh-btn--ghost" id="mh-guide-link" href="docs/" title="User guide">
@@ -117,9 +117,9 @@
      document in this one is never lost. -->
 <dialog class="mh-about" id="mh-about" aria-labelledby="mh-about-name">
   <img class="mh-about-logo" src="img/markhippo.svg" width="96" height="96" alt="">
-  <h2 class="mh-about-name" id="mh-about-name">MarkHippo</h2>
+  <h2 class="mh-about-name" id="mh-about-name">Mark Hippo</h2>
   <p class="mh-about-tagline">The discoverable, extensible markdown editor</p>
-  <p class="mh-about-desc">CommonMark and GitHub's extensions, with math and diagrams, rendered by MarkHippo's own parser. Nothing you write leaves this machine.</p>
+  <p class="mh-about-desc">CommonMark and GitHub's extensions, with math and diagrams, rendered by Mark Hippo's own parser. Nothing you write leaves this machine.</p>
   <p class="mh-about-links">
     <a href="https://hippoherd.com/" target="_blank" rel="noopener noreferrer">Hippo Herd</a>
     <a id="mh-about-guide" href="docs/" target="_blank" rel="noopener noreferrer">User guide</a>
@@ -128,7 +128,7 @@
   <p class="mh-about-version" id="mh-about-version" hidden></p>
   <p class="mh-about-credit">Designed by Jason, Coded by Claude<br>Copyright © 2026 Jason Figge · GPL-3.0</p>
   <p class="mh-about-support">
-    <a href="https://github.com/sponsors/jfigge" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♥</span> Support MarkHippo…</a>
+    <a href="https://github.com/sponsors/jfigge" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♥</span> Support Mark Hippo…</a>
   </p>
   <form method="dialog">
     <button type="submit" class="mh-btn" autofocus>Close</button>
@@ -137,10 +137,10 @@
 
 <!-- The plugins, listed from the running host. On the web the set is the
      bundled one; the desktop app adds the user's own (js/desktop.js), and so
-     does ViewHippo (its bridge, js/viewhippo.js). -->
+     does View Hippo (its bridge, js/viewhippo.js). -->
 <dialog class="mh-plugins" id="mh-plugins" aria-labelledby="mh-plugins-title">
   <h2 class="mh-plugins-title" id="mh-plugins-title">Plugins</h2>
-  <p class="mh-plugins-intro">Everything MarkHippo understands comes from a plugin, CommonMark included. The web app runs the plugins bundled with it; the desktop app, and ViewHippo, also load your own.</p>
+  <p class="mh-plugins-intro">Everything Mark Hippo understands comes from a plugin, CommonMark included. The web app runs the plugins bundled with it; the desktop app, and View Hippo, also load your own.</p>
   <ul class="mh-plugin-list" id="mh-plugin-list"></ul>
   <div class="mh-plugins-desktop" id="mh-plugins-desktop" hidden>
     <p>To add a plugin, put its <code>.js</code> file, or its folder, in your plugins folder, then reload.</p>
@@ -173,7 +173,7 @@
       <ul class="mh-palette-list" id="mh-palette-list"></ul>
       <div class="mh-themes-side-actions">
         <button type="button" class="mh-btn" data-theme-action="new" title="A new theme, starting from Hippo">New</button>
-        <button type="button" class="mh-btn" data-theme-action="import" title="Add a theme from a file (MarkHippo or Rest Hippo)">Import…</button>
+        <button type="button" class="mh-btn" data-theme-action="import" title="Add a theme from a file (Mark Hippo or Rest Hippo)">Import…</button>
         <input type="file" id="mh-theme-file" accept=".json,application/json" hidden>
       </div>
       <p class="mh-theme-status" id="mh-theme-status" role="status"></p>
