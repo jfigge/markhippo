@@ -6,6 +6,7 @@ into that version's section, and hippoherd.com shows every version from 1.0.0.
 
 ## Unreleased
 
+- `make release` moves the Unreleased lines into the version's own section
 - Find, Find Next, Find Previous and Replace, in the Edit menu of the desktop app and of ViewHippo: match case, regular expressions
 - `make debug`: the desktop app, reloading as files change
 - Diff layout: the document beside another text, with what differs marked
