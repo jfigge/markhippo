@@ -75,7 +75,7 @@ UNSIGNED_ENV := env $(foreach v,$(filter-out CSC_IDENTITY_AUTO_DISCOVERY,$(RELEA
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install serve test lint validate check dist clean spec-report entities gfm-fixtures vendor site preview-site \
+.PHONY: help release install serve test lint validate check dist clean spec-report entities gfm-fixtures vendor site preview-site \
         desktop debug desktop-setup desktop-pack desktop-smoke dist-mac dist-linux dist-win icons sync-mac
 
 # Third-party code the app ships, in src/vendor/ (see NOTICE), loaded only
@@ -94,7 +94,7 @@ help:
 	@echo "    test          Unit tests + the CommonMark spec suite (node --test)"
 	@echo "    lint          ESLint over src/js, test and scripts"
 	@echo "    validate      html-validate over the app and the guide"
-	@echo "    check         lint + validate + test"
+	@echo "    check         lint + validate + test, and the CHANGELOG.md format"
 	@echo "    dist          Copy src/ to dist/, ready to publish (no bundling)"
 	@echo "    clean         Remove dist/ and build/"
 	@echo ""
@@ -105,6 +105,8 @@ help:
 	@echo "    vendor        Refresh src/vendor/ (Temml $(TEMML_VERSION), Mermaid $(MERMAID_VERSION)) from npm"
 	@echo "    site          Publish: check, then copy the app into a hippoherd"
 	@echo "                  checkout's website/markhippo/  (HIPPOHERD=…, default ../hippoherd)"
+	@echo "    release       VERSION=x.y.z: stamp CHANGELOG.md, bump package.json, commit"
+	@echo "                  and push main, which publishes it  (YES=1 skips the question)"
 	@echo "    preview-site  Serve a hippoherd checkout with this app in it, at"
 	@echo "                  http://localhost:$(SITE_PORT)/  — before running make site"
 	@echo ""
@@ -122,6 +124,70 @@ help:
 	@echo "    sync-mac      Push the macOS signing credentials from RELEASE_ENV to"
 	@echo "                  this repo's GitHub Actions secrets (needs gh)"
 	@echo ""
+
+# ── Releasing ────────────────────────────────────────────────────────────────
+# The version is the switch (release.yml): a push to main whose package.json
+# version has no tag yet builds, signs and publishes it. `make release
+# VERSION=x.y.z` is that push, done the herd's way: checks first, then
+# CHANGELOG.md's Unreleased section becomes the version's (scripts/changelog.sh,
+# the same file as in jfigge/hippoherd), package.json takes the version, and
+# the two go out together as "Release vx.y.z". The workflow tags the commit.
+# hippoherd.com reads CHANGELOG.md for Mark Hippo's "What's changed" on its
+# next deploy. VERSION on the command line is the NEW version, so the current
+# one is read from package.json here. YES=1 skips the question.
+MAIN_BRANCH ?= main
+
+release:
+	@set -e; \
+	NEW="$(VERSION)"; \
+	if ! printf '%s' "$$NEW" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$'; then \
+		echo "Usage: make release VERSION=x.y.z   (got '$$NEW')"; exit 1; \
+	fi; \
+	CURRENT=$$(node -p "require('./package.json').version"); \
+	if ! node -e 'const [a, b] = process.argv.slice(1).map((v) => v.split(".").map(Number)); \
+		for (let i = 0; i < 3; i++) if (a[i] !== b[i]) process.exit(b[i] > a[i] ? 0 : 1); \
+		process.exit(1);' "$$CURRENT" "$$NEW"; then \
+		echo "$$NEW is not above the current version, $$CURRENT."; exit 1; \
+	fi; \
+	BRANCH=$$(git rev-parse --abbrev-ref HEAD); \
+	if [ "$$BRANCH" != "$(MAIN_BRANCH)" ]; then \
+		echo "Releases are cut from $(MAIN_BRANCH); this is $$BRANCH."; exit 1; \
+	fi; \
+	if [ -n "$$(git status --porcelain --untracked-files=no)" ]; then \
+		echo "Uncommitted changes: commit or stash them first."; git status --short --untracked-files=no; exit 1; \
+	fi; \
+	sh scripts/changelog.sh pending; \
+	echo "Fetching origin…"; \
+	git fetch --quiet --tags origin; \
+	if git rev-parse -q --verify "refs/tags/v$$NEW" >/dev/null; then \
+		echo "Tag v$$NEW already exists."; exit 1; \
+	fi; \
+	if ! git merge-base --is-ancestor "origin/$(MAIN_BRANCH)" HEAD; then \
+		echo "$(MAIN_BRANCH) is behind origin (or has diverged): pull first."; exit 1; \
+	fi; \
+	echo ""; \
+	echo "  Mark Hippo $$CURRENT → $$NEW"; \
+	echo "  Check, stamp CHANGELOG.md, commit \"Release v$$NEW\" and push $(MAIN_BRANCH)."; \
+	echo "  The push starts the Release workflow: signed installers and a GitHub Release."; \
+	echo ""; \
+	if [ "$(YES)" != "1" ]; then \
+		printf "Release v$$NEW? [y/N] "; read ans; \
+		case "$$ans" in y|Y|yes|YES) ;; *) echo "Not released."; exit 1 ;; esac; \
+	fi; \
+	$(MAKE) -s check || { echo "Checks failed: nothing was changed."; exit 1; }; \
+	sh scripts/changelog.sh release "$$NEW"; \
+	npm version "$$NEW" --no-git-tag-version --allow-same-version >/dev/null; \
+	git add CHANGELOG.md package.json package-lock.json; \
+	git commit -q -m "Release v$$NEW"; \
+	echo "Pushing $(MAIN_BRANCH)…"; \
+	if ! git push -q origin "$(MAIN_BRANCH)"; then \
+		echo ""; \
+		echo "The push failed, so nothing was released. The commit is local:"; \
+		echo "  retry:  git push origin $(MAIN_BRANCH)"; \
+		echo "  undo:   git reset --hard HEAD~1"; \
+		exit 1; \
+	fi; \
+	echo "  → v$$NEW: pushed; the Release workflow tags and publishes it (gh run watch)"
 
 # npm ci only re-runs when the lockfile changes; the touch stops make from
 # re-running it because node_modules/ is older than package-lock.json.
@@ -146,6 +212,7 @@ validate: node_modules
 	"$(NODE_BIN)/html-validate" $(HTML)
 
 check: lint validate test
+	sh scripts/changelog.sh check
 
 dist: clean
 	mkdir -p "$(DIST_DIR)"
