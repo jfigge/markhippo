@@ -87,8 +87,10 @@ make desktop-pack   # an unsigned app for this machine
 make dist-mac       # the .dmgs, signed and notarized when release.env says how
 ```
 
-Pushing `main` with a new `version` in `package.json` builds, signs and
-publishes the six installers as a GitHub Release
+`make release VERSION=x.y.z` releases: CHANGELOG.md's Unreleased lines become
+that version's section (`scripts/changelog.sh`), `package.json` takes the
+version, and the commit is pushed. Pushing `main` with a new `version` builds,
+signs and publishes the six installers as a GitHub Release
 (`.github/workflows/release.yml`, Json Hippo's workflow; its header lists
 the secrets it needs).
 
